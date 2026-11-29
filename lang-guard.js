@@ -39,13 +39,13 @@ function setMorsedaLangPref(lang) {
     try { localStorage.setItem('morseda_lang', lang); } catch (e) {}
 }
 
-// ── グローバルショートカット: 「:」キー（Morse Boardで「:」を打鍵した場合も同じキー入力として届く）で
+// ── グローバルショートカット: 「H」キー（Morse Boardで「H」＝「・・・・」を打鍵した場合も同じキー入力として届く）で
 // どのページからでもモールス打のトップ画面へ戻る。ゲームプレイ中（isPlayingがtrueのページ）だけは
 // 誤操作防止のため無効にする。lang-guard.jsは個別のゲーム画面を含むほぼ全ページで読み込まれるため、
 // ここに実装することでページごとの重複実装を避けている。
 document.addEventListener('keydown', function (e) {
-    if (e.repeat) return;
-    if (e.key !== ':') return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.toUpperCase() !== 'H') return;
     if (typeof isPlaying !== 'undefined' && isPlaying) return;
     if (typeof _capturingFor !== 'undefined' && _capturingFor) return;
     const target = e.target;
