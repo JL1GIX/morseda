@@ -47,8 +47,8 @@ const I18N = {
     setDoneBtn:    { ja: '✓ 設定済み', en: '✓ Done' },
     setFailAlert:  { ja: '設定に失敗しました。もう一度お試しください。', en: 'Failed to set name. Please try again.' },
     shareText: (minutes, score) => ({
-        ja: `【モールス打】送信モード\n${minutes}分間で${score}文字\n#モールス打 #アマチュア無線 #CW #モールス信号\nhttps://jl1gix.com`,
-        en: `[Morseda] Transmit Mode\n${score} characters in ${minutes} min\n#Morseda #AmateurRadio #CW #MorseCode\nhttps://jl1gix.com/en/`
+        ja: `【モールス打】\n送信モード\n${minutes}分間で${score}文字\n#モールス打 #アマチュア無線 #CW #モールス信号\nhttps://jl1gix.com`,
+        en: `[Morseda]\nTransmit Mode\n${score} characters in ${minutes} min\n#Morseda #AmateurRadio #CW #MorseCode\nhttps://jl1gix.com/en/`
     }),
     registering:       { ja: '登録中...', en: 'Registering...' },
     registeringRetry:  (n) => ({ ja: `登録中... (再試行 ${n}/2)`, en: `Registering... (retry ${n}/2)` }),
