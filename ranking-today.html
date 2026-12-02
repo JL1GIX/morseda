@@ -661,18 +661,12 @@ function changePage(delta) {
 })();
 
 // ── キーボードショートカット ──────────────────────────────────────────────
-// Escキー（Morse Boardの場合はクエスチョン・・－－・・打鍵でも同じ）でモールス打のトップ画面へ戻る。
 // 1/3/5キーで制限時間タブ、R/Tキーで受信/送信モードタブを切り替え（Morse Boardで対応する符号を
 // 打鍵した場合も同じキー入力として届くため、そのまま同じ条件で反応する）。Gキーでお遊びモードの
 // ランキングページへ移動する。タブ切り替えは既存のswitchMode()/switchMinutes()をそのまま呼び出すため、
 // クリック操作と全く同じ保存処理（URL・localStorageへのタブ状態保存）が行われる。
 document.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape' || e.key === '?') {
-        e.preventDefault();
-        location.href = (document.documentElement.lang === 'en') ? '/index-en.html' : 'https://jl1gix.com';
-        return;
-    }
     const k = e.key.toUpperCase();
     if (k === '1' || k === '3' || k === '5') {
         e.preventDefault();

@@ -680,7 +680,6 @@ function changePage(delta) {
 })();
 
 // ── キーボードショートカット ──────────────────────────────────────────────
-// Escキー（Morse Boardの場合はクエスチョン・・－－・・打鍵でも同じ）でモールス打のトップ画面へ戻る。
 // 1/3/5キーで制限時間タブ、N/Oキーでプレイスタイルタブ（普通/一発勝負）、
 // G/Cキーで単語種別タブ（身近な単語/コールサイン+コンテストナンバー）を切り替え、R・Tキーは
 // どちらを押しても送信・受信モードのランキングページへ移動する（Morse Boardで対応する符号を
@@ -689,11 +688,6 @@ function changePage(delta) {
 // 保存処理（URL・localStorageへのタブ状態保存）が行われる。
 document.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape' || e.key === '?') {
-        e.preventDefault();
-        location.href = (document.documentElement.lang === 'en') ? '/index-en.html' : 'https://jl1gix.com';
-        return;
-    }
     const k = e.key.toUpperCase();
     if (k === '1' || k === '3' || k === '5') {
         e.preventDefault();
