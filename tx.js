@@ -138,6 +138,10 @@ let nextTxType = 'CALLSIGN';
 let txWordIsCallsign = true; // 現在のtxWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
 let txCharTimer = null;
 let txMistakeCounts = {}; // 文字ごとの打ち間違え回数（リザルト画面の「ミスが多かった文字」表示用）
+// コンテストナンバー「5NN」の「NN」部分の599入力対応: 1文字目でN/9どちらを打ったか記録し、
+// 2文字目はそれと同じ流儀(N→N、9→9)の場合のみ正解とする（59Nや5N9のような混在は不正解）。
+// 新しい単語に進むたび(nextTxWord())にnullへ戻す。
+let rstNineChoice = null;
 let TX_CHAR_GAP = 280;
 let TX_DOT_TIME = 1.2 / 15; // 15 WPM デフォルト、設定で 10-30 から選択可能
 // Iambic keyer state
@@ -615,7 +619,7 @@ function nextTxWord() {
     const raw = txWordIsCallsign ? generateCallsign() : generateRST();
     nextTxType = txWordIsCallsign ? 'RST' : 'CALLSIGN';
     txWord = raw.split('');
-    txCharIndex = 0; txMorseInput = '';
+    txCharIndex = 0; txMorseInput = ''; rstNineChoice = null;
     renderTxInput();
     updateTxDisplay();
     if (beginnerMode) updateTxBeginnerDisplay();
@@ -891,7 +895,19 @@ function evaluateTxChar(decoded) {
     // コールサインの1・0は本来の符号のみ正解（カットナンバー不可）。
     // コンテストナンバーの1・0は本来の符号に加え、カットナンバー（1→A、0→O/T）も正解とする。
     const cutAlts = (!txWordIsCallsign && CUT_NUMBER_ACCEPT[expected]) || [];
-    const isCorrect = (decoded === expected) || cutAlts.includes(decoded);
+    let isCorrect;
+    if (!txWordIsCallsign && expected === 'N') {
+        // コンテストナンバー「5NN」の「NN」部分: 599入力(9)も正解にするが、
+        // NNの1文字目と2文字目で599/5NN流儀が混在した場合（例: 59N, 5N9）は不正解にする。
+        if (rstNineChoice === null) {
+            isCorrect = (decoded === 'N') || (decoded === '9');
+            if (isCorrect) rstNineChoice = (decoded === '9');
+        } else {
+            isCorrect = rstNineChoice ? (decoded === '9') : (decoded === 'N');
+        }
+    } else {
+        isCorrect = (decoded === expected) || cutAlts.includes(decoded);
+    }
     if (isCorrect) {
         txCharIndex++;
         score++;

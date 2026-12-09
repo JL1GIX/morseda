@@ -643,6 +643,10 @@ function generateRST() {
 let nextAsobiCallType = 'CALLSIGN';
 // 現在出題中の単語がコールサインかどうか(falseならコンテストナンバー＝カットナンバー許容対象)
 let asobiCurrentIsCallsign = true;
+// コンテストナンバー「5NN」の「NN」部分の599入力対応: 1文字目でN/9どちらを打ったか記録し、
+// 2文字目はそれと同じ流儀(N→N、9→9)の場合のみ正解とする（59Nや5N9のような混在は不正解）。
+// 新しい単語に進むたび(nextTxWord())にnullへ戻す。
+let rstNineChoice = null;
 function pickCallsignWord() {
     const isCallsign = (nextAsobiCallType === 'CALLSIGN');
     asobiCurrentIsCallsign = isCallsign;
@@ -849,7 +853,7 @@ function startTxGame() {
 function nextTxWord() {
     const raw = pickCurrentWord();
     txWord = raw.split('');
-    txCharIndex = 0; txMorseInput = '';
+    txCharIndex = 0; txMorseInput = ''; rstNineChoice = null;
     txWordHasMistake = false;
     renderTxInput();
     updateTxDisplay();
@@ -1126,7 +1130,20 @@ function evaluateTxChar(decoded) {
     // コールサイン+ナンバーのコンテストナンバー部分のみ、カットナンバーも正解として許容する
     // (送信モードと同じ挙動。コールサイン部分や「身近な単語」カテゴリでは対象外)
     const cutAlts = (wordCategory === 'CALLSIGN' && !asobiCurrentIsCallsign && CUT_NUMBER_ACCEPT[expected]) || [];
-    const isCorrect = (decoded === expected) || cutAlts.includes(decoded);
+    const isRstNN = (wordCategory === 'CALLSIGN' && !asobiCurrentIsCallsign && expected === 'N');
+    let isCorrect;
+    if (isRstNN) {
+        // コンテストナンバー「5NN」の「NN」部分: 599入力(9)も正解にするが、
+        // NNの1文字目と2文字目で599/5NN流儀が混在した場合（例: 59N, 5N9）は不正解にする。
+        if (rstNineChoice === null) {
+            isCorrect = (decoded === 'N') || (decoded === '9');
+            if (isCorrect) rstNineChoice = (decoded === '9');
+        } else {
+            isCorrect = rstNineChoice ? (decoded === '9') : (decoded === 'N');
+        }
+    } else {
+        isCorrect = (decoded === expected) || cutAlts.includes(decoded);
+    }
     if (isCorrect) {
         txCharIndex++;
         score++;
