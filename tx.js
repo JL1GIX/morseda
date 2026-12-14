@@ -222,6 +222,17 @@ document.addEventListener('keydown', (e) => {
             unlockAndPrepare();
             return;
         }
+        // ロビー画面: 1/3/5キー（Morse Boardで対応する符号を打鍵した場合も同じキー入力として届く）で
+        // 制限時間タブ（1分/3分/5分）を切り替える（ランキング画面の同種のショートカットと同じ仕組み）
+        if (!typing && !_capturingFor && (e.key === '1' || e.key === '3' || e.key === '5')) {
+            const seconds = { '1': '60', '3': '180', '5': '300' }[e.key];
+            const timeBtn = document.querySelector(`#time-tabs .time-tab[data-value="${seconds}"]`);
+            if (timeBtn) {
+                e.preventDefault();
+                selectTimeTab(timeBtn, 'updateTxUrlState');
+            }
+            return;
+        }
         // ロビー画面: Fキー（Morse BoardでFを打鍵した場合も同じキー入力として届く）でフリー入力モードへ
         if (!typing && !_capturingFor && e.key.toUpperCase() === 'F') {
             e.preventDefault();

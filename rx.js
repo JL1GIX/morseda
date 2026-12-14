@@ -662,6 +662,17 @@ document.addEventListener('keydown', (e) => {
             unlockAndPrepare();
             return;
         }
+        // ロビー画面: 1/3/5キーで制限時間タブ（1分/3分/5分）を切り替える
+        // （ランキング画面の同種のショートカットと同じ仕組み。受信モードはMorse Board非対応のため通常のキー入力のみ）
+        if (!typing && (e.key === '1' || e.key === '3' || e.key === '5')) {
+            const seconds = { '1': '60', '3': '180', '5': '300' }[e.key];
+            const timeBtn = document.querySelector(`#time-tabs .time-tab[data-value="${seconds}"]`);
+            if (timeBtn) {
+                e.preventDefault();
+                selectTimeTab(timeBtn, 'updateRxUrlState');
+            }
+            return;
+        }
         // シークレットショートカット: Sキーで、現在選択中の制限時間タブの状態を保ったまま
         // 受信モードのランキング画面へ。使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。
         if (!typing && e.key.toUpperCase() === 'S') {

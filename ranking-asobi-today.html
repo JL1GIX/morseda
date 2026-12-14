@@ -703,6 +703,14 @@ function changePage(delta) {
 // 保存処理（URL・localStorageへのタブ状態保存）が行われる。
 document.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    // Escキー（物理キーのみ）でモールス打のトップ画面へ戻る。ランキング画面のモード（受信/送信/お遊び、
+    // 全期間/今日）は問わず常に有効。Morse BoardのR打鍵は下記の「受信モードタブへ切替」等に既に
+    // 使われているため、ここでは対象外とする（物理Escキーのみの対応）。
+    if (e.code === 'Escape') {
+        e.preventDefault();
+        location.href = (document.documentElement.lang === 'en') ? '/index-en.html' : 'https://jl1gix.com';
+        return;
+    }
     const k = e.key.toUpperCase();
     if (k === '1' || k === '3' || k === '5') {
         e.preventDefault();

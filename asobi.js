@@ -237,6 +237,17 @@ document.addEventListener('keydown', (e) => {
             unlockAndPrepare();
             return;
         }
+        // ロビー画面: 1/3/5キー（Morse Boardで対応する符号を打鍵した場合も同じキー入力として届く）で
+        // 制限時間タブ（1分/3分/5分）を切り替える（ランキング画面の同種のショートカットと同じ仕組み）
+        if (!typing && !_capturingFor && (e.key === '1' || e.key === '3' || e.key === '5')) {
+            const seconds = { '1': '60', '3': '180', '5': '300' }[e.key];
+            const timeBtn = document.querySelector(`#time-tabs .time-tab[data-value="${seconds}"]`);
+            if (timeBtn) {
+                e.preventDefault();
+                selectTimeTab(timeBtn, 'updateAsobiUrlState');
+            }
+            return;
+        }
         // ロビー画面: Fキー（Morse BoardでFを打鍵した場合も同じキー入力として届く）でフリー入力モードへ
         if (!typing && !_capturingFor && e.key.toUpperCase() === 'F') {
             e.preventDefault();
@@ -578,7 +589,9 @@ const WORD_LIST = [
     // 2026-10 追加分
     'HANA','BORN','BLOOM',
     // 2026-11 追加分
-    'DROP','ROSE','FLOWER','BURN','BLUE','JEANS','BAD','LOVE','BODY','STOP','COLD','ALL','GIRL','ARREST'
+    'DROP','ROSE','FLOWER','BURN','BLUE','JEANS','BAD','LOVE','BODY','STOP','COLD','ALL','GIRL','ARREST',
+    // 2026-12 追加分
+    'CITY','404','AMATEUR','HAM','PINK','MAGIC','HOLE','FLIP'
 ];
 let lastAsobiWord = '';
 // 「身近な単語」の出題を完全ランダムではなく、袋(bag)から1つずつ引く方式にする。
