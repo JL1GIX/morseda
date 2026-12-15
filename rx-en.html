@@ -379,9 +379,9 @@
         .wpm-range {
             -webkit-appearance: none; appearance: none; width: 100%; height: 8px;
             background: linear-gradient(to right,
-                rgba(111,207,151,0.4) 0%, rgba(111,207,151,0.4) 33.3%,
-                rgba(255,209,102,0.4) 33.3%, rgba(255,209,102,0.4) 66.6%,
-                rgba(255,111,111,0.4) 66.6%, rgba(255,111,111,0.4) 100%);
+                rgba(111,207,151,0.4) 0%, rgba(111,207,151,0.4) 24%,
+                rgba(255,209,102,0.4) 24%, rgba(255,209,102,0.4) 52%,
+                rgba(255,111,111,0.4) 52%, rgba(255,111,111,0.4) 100%);
             border-radius: 4px; outline: none; cursor: pointer; margin: 8px 0; touch-action: none;
         }
         .wpm-range::-webkit-slider-thumb {
@@ -695,7 +695,7 @@
                         <span class="wpm-readout-num" id="wpm-readout-val">30</span><span>WPM</span>
                         <span class="wpm-band-tag wpm-band-advanced" id="wpm-readout-band">Advanced</span>
                     </div>
-                    <input type="range" class="wpm-range" id="wpm-select" min="10" max="30" step="1" value="30"
+                    <input type="range" class="wpm-range" id="wpm-select" min="10" max="35" step="1" value="30"
                         oninput="updateWpmReadout('wpm-select','wpm-readout-val','wpm-readout-band')"
                         onchange="onWpmSelectChange()" aria-label="Morse speed (WPM)">
                     <div class="wpm-band-labels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
