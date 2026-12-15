@@ -673,6 +673,17 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
+        // ロビー画面: Cキーで音声チェック(SOSループ)のON/OFFを切り替える
+        // （チェックボックスをクリックした場合と全く同じ処理:onchangeハンドラ toggleSosCheck を呼ぶ）
+        if (!typing && e.key.toUpperCase() === 'C') {
+            e.preventDefault();
+            const audioCheckBox = document.getElementById('audio-check');
+            if (audioCheckBox) {
+                audioCheckBox.checked = !audioCheckBox.checked;
+                toggleSosCheck(audioCheckBox.checked);
+            }
+            return;
+        }
         // シークレットショートカット: Sキーで、現在選択中の制限時間タブの状態を保ったまま
         // 受信モードのランキング画面へ。使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。
         if (!typing && e.key.toUpperCase() === 'S') {

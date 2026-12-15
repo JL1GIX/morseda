@@ -1338,4 +1338,64 @@ Playwrightで実際にデスクトップ幅（1280px）・モバイル幅（390p
 
 ---
 
-_最終更新: 2026-12-14（「最終更新日」表示の更新ルールを運用開始しhow-to-use.html/-en.htmlの表示を12月に修正、ショートカット表のMorse Board「―」表記を「非対応」に変更、privacy.html/-en.htmlからGoogle AdSense関連の記述を削除。詳細は42章）_
+## 43. お遊びモードロビーへの単語種別/プレイスタイル切替ショートカット、受信モードロビーへの音声チェックON/OFFショートカット追加 (2026-12)
+
+熊谷さんより依頼。
+
+> モールス打追加機能要望
+>
+> ・ランキングページで導入しているタブ切り替えのショートカットを全く同じ要領でお遊びモードのロビー画面でも導入してほしい。現時点では制限時間は切り替えられるようになっているけど、（あと受信と送信モードに関してはゲームモードが固定だからいじる必要はないけど）お遊びモードでは身近な単語だったり一発勝負だったりタブ切り替えのところあるよね。そこをランキングページと同じ要領で切り替えられるようにしてほしいです。
+>
+> ・受信モードでのロビー画面にて、音声チェックのON/OFFをショートカットキーでもできるようにしたい。
+> 音声チェックは「CキーもしくはC打鍵」でお願いします
+>
+> 以上ショートカットキーの追加実装とショートカットキー表の修正よろしくお願いします
+
+### お遊びモードロビーの単語種別(G/C)・プレイスタイル(N/O)ショートカット
+
+お遊びモードのロビー画面（`asobi.html`の`#start-screen`）には、単語種別タブ（🔤身近な単語／📡コールサイン+コンテストナンバー、ボタンはそれぞれ`onclick="selectWordCategory('GENERAL'|'CALLSIGN')"`）とプレイスタイルタブ（普通／一発勝負、`onclick="selectGameVariant('NORMAL'|'ONESHOT')"`）が常設されている。これらは引数を1つ取るだけのシンプルな関数で、ランキング画面（お遊び）の同種のショートカット（G/C＝単語種別、N/O＝プレイスタイル）と全く同じキー割り当て・意味で、`asobi.js`のロビー画面キー判定ブロック（1/3/5キーの直後）に
+
+```js
+if (!typing && !_capturingFor && (e.key.toUpperCase() === 'N' || e.key.toUpperCase() === 'O')) {
+    e.preventDefault();
+    selectGameVariant(e.key.toUpperCase() === 'N' ? 'NORMAL' : 'ONESHOT');
+    return;
+}
+if (!typing && !_capturingFor && (e.key.toUpperCase() === 'G' || e.key.toUpperCase() === 'C')) {
+    e.preventDefault();
+    selectWordCategory(e.key.toUpperCase() === 'G' ? 'GENERAL' : 'CALLSIGN');
+    return;
+}
+```
+
+を追加した。両関数ともクリック時と同じ処理（タブの見た目切り替え・`applySelectorVisibility()`・`updateAsobiUrlState()`によるURL/localStorageへの保存）を内部で行うため、実際のクリックと完全に同じ状態保存が行われる。受信・送信モードはゲームモードが固定（依頼文の通り）のため、`rx.js`・`tx.js`には同種の追加はしていない。
+
+### 受信モードロビーの音声チェックON/OFF(Cキー)ショートカット
+
+受信モードのロビー画面にある「🔊 音声チェック」チェックボックス（`id="audio-check"`、`onchange="toggleSosCheck(this.checked)"`）に対して、`rx.js`のロビー画面キー判定ブロック（1/3/5キーの直後、Sキーの手前）に
+
+```js
+if (!typing && e.key.toUpperCase() === 'C') {
+    e.preventDefault();
+    const audioCheckBox = document.getElementById('audio-check');
+    if (audioCheckBox) {
+        audioCheckBox.checked = !audioCheckBox.checked;
+        toggleSosCheck(audioCheckBox.checked);
+    }
+    return;
+}
+```
+
+を追加した。チェック状態を反転させた上で、実際にチェックボックスをクリックしたときと同じ`onchange`ハンドラ（`toggleSosCheck`）を呼ぶことで、クリックと全く同じ挙動（ONならSOSループ再生開始、OFFなら停止）になる。受信モードはMorse Board非対応のため、Morse Board経由の入力は無い。
+
+### how-to-use.html/-en.htmlの更新
+
+ショートカット表の「ロビー画面」の1/3/5行の直後に、「ロビー画面（お遊び）」のN/O/G/C行4つと、「ロビー画面（受信）」のC行（Morse Board列は「非対応」。受信モードはMorse Board非対応のため）を追加した。日本語版・英語版の両方に反映した。
+
+### 確認
+
+`node --check`で`asobi.js`・`rx.js`に構文エラーが無いことを確認。さらにPlaywrightで`asobi.html`・`rx.html`をローカルサーバー上で実際に開き、お遊びモードではC/G/O/Nキーを順番に押して単語種別タブ・プレイスタイルタブの`active`クラスが期待通り切り替わること、受信モードではCキーを2回押して音声チェックのチェック状態がON→OFFと正しくトグルすることを、コンソールエラーが出ていないこととあわせて確認した。`git diff`でasobi.js・rx.jsの差分が意図した追加のみであることも確認した。
+
+---
+
+_最終更新: 2026-12-15（お遊びモードロビー画面に単語種別(G/C)・プレイスタイル(N/O)切替ショートカット、受信モードロビー画面に音声チェックON/OFF(Cキー)ショートカットを追加。how-to-use.html/-en.html更新。詳細は43章）_

@@ -248,6 +248,21 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
+        // ロビー画面: N/Oキー（Morse Boardで対応する符号を打鍵した場合も同じキー入力として届く）で
+        // プレイスタイルタブ（普通/一発勝負）を切り替える（ランキング画面の同種のショートカットと同じ仕組み）
+        if (!typing && !_capturingFor && (e.key.toUpperCase() === 'N' || e.key.toUpperCase() === 'O')) {
+            e.preventDefault();
+            selectGameVariant(e.key.toUpperCase() === 'N' ? 'NORMAL' : 'ONESHOT');
+            return;
+        }
+        // ロビー画面: G/Cキー（Morse Boardで対応する符号を打鍵した場合も同じキー入力として届く）で
+        // 単語種別タブ（身近な単語/コールサイン+コンテストナンバー）を切り替える
+        // （ランキング画面の同種のショートカットと同じ仕組み）
+        if (!typing && !_capturingFor && (e.key.toUpperCase() === 'G' || e.key.toUpperCase() === 'C')) {
+            e.preventDefault();
+            selectWordCategory(e.key.toUpperCase() === 'G' ? 'GENERAL' : 'CALLSIGN');
+            return;
+        }
         // ロビー画面: Fキー（Morse BoardでFを打鍵した場合も同じキー入力として届く）でフリー入力モードへ
         if (!typing && !_capturingFor && e.key.toUpperCase() === 'F') {
             e.preventDefault();
