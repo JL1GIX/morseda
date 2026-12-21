@@ -362,7 +362,6 @@
 
     <div class="ranking-nav-links">
         <a id="nav-today-link" href="ranking-today-en.html">📅 Today's Ranking</a>
-        <a id="nav-asobi-link" href="/ranking-asobi-en.html">🎮 Fun Mode Ranking</a>
     </div>
 
     <div id="hl-search-status" class="status-msg" style="display:none; font-size:0.72rem; opacity:0.8; padding:4px 0 0;">🔍 Looking for your score…</div>
@@ -557,11 +556,6 @@ function saveRankingTabState() {
 // リロード時にinitの初期化処理がこのURLを読み直すため、選択中のタブを保ったままリロードできる。
 function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}`;
-    // お遊びモードのランキングへ移動する際も、今選んでいる制限時間(currentMinutes)を
-    // 引き継ぐ。お遊びランキング側は時間以外(単語種別・プレイスタイル)の状態をこちらから
-    // 受け取る仕組みが無いため、timeだけをクエリに付与する。
-    const asobiLink = document.getElementById('nav-asobi-link');
-    if (asobiLink) asobiLink.href = asobiLink.getAttribute('href').split('?')[0] + `?time=${currentMinutes}`;
     const todayLink = document.getElementById('nav-today-link');
     if (todayLink) todayLink.href = 'ranking-today-en.html' + qs;
 }
@@ -647,9 +641,9 @@ function changePage(delta) {
 
 // ── キーボードショートカット ──────────────────────────────────────────────
 // 1/3/5キーで制限時間タブ、R/Tキーで受信/送信モードタブを切り替え（Morse Boardで対応する符号を
-// 打鍵した場合も同じキー入力として届くため、そのまま同じ条件で反応する）。Gキーでお遊びモードの
-// ランキングページへ移動する。タブ切り替えは既存のswitchMode()/switchMinutes()をそのまま呼び出すため、
-// クリック操作と全く同じ保存処理（URL・localStorageへのタブ状態保存）が行われる。
+// 打鍵した場合も同じキー入力として届くため、そのまま同じ条件で反応する）。タブ切り替えは既存の
+// switchMode()/switchMinutes()をそのまま呼び出すため、クリック操作と全く同じ保存処理
+// （URL・localStorageへのタブ状態保存）が行われる。
 document.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     // Escキー（物理キーのみ）でモールス打のトップ画面へ戻る。ランキング画面のモード（受信/送信/お遊び、
@@ -670,14 +664,6 @@ document.addEventListener('keydown', (e) => {
     } else if (k === 'T') {
         e.preventDefault();
         switchMode('TX');
-    } else if (k === 'G') {
-        e.preventDefault();
-        const link = document.getElementById('nav-asobi-link');
-        if (link) location.href = link.getAttribute('href').split('?')[0] + `?wordcat=GENERAL&time=${currentMinutes}`;
-    } else if (k === 'C') {
-        e.preventDefault();
-        const link = document.getElementById('nav-asobi-link');
-        if (link) location.href = link.getAttribute('href').split('?')[0] + `?wordcat=CALLSIGN&time=${currentMinutes}`;
     }
 });
 </script>
@@ -690,7 +676,6 @@ document.addEventListener('keydown', (e) => {
     <a href="/index-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🏠 Home</a>
     <a href="/rx-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">📻 Receive Mode</a>
     <a href="/tx-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">📡 Transmit Mode</a>
-    <a href="/asobi-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🎮 Fun Mode</a>
     <a href="/ranking-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🏆 Ranking</a>
     <h3 style="color:#eef7f2;font-size:0.75rem;letter-spacing:3px;margin:22px 0 12px;border-bottom:1px solid #1e5c38;padding-bottom:6px;opacity:0.85;">▸ Learning</h3>
     <a href="/how-to-use-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">❓ How to Use</a>

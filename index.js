@@ -229,9 +229,6 @@ document.addEventListener('keydown', (e) => {
     } else if (key === 'R') {
         e.preventDefault();
         location.href = (lang === 'en') ? 'rx-en.html' : 'rx.html';
-    } else if (key === 'G') {
-        e.preventDefault();
-        location.href = (lang === 'en') ? 'asobi-en.html' : 'asobi.html';
     } else if (key === 'S') {
         // シークレットショートカット: ランキング(送信&受信)画面へ。
         // 使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。
