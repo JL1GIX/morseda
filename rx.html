@@ -443,6 +443,77 @@
         }
         .time-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
         .time-tab:active { transform: scale(0.97); }
+        /* ═══ 単語種別タブ（大幅アップデート・和文練習追加） ═══ */
+        .mode-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .mode-tab {
+            flex: 1;
+            padding: 9px 4px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.15s;
+        }
+        .mode-tab.active {
+            background: rgba(0,192,96,0.1);
+            border-color: var(--primary);
+            color: var(--primary);
+            text-shadow: 0 0 8px rgba(0,192,96,0.6);
+        }
+        .mode-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
+        .mode-tabs-label { font-size: 0.64rem; color: var(--text-secondary); letter-spacing: 2px; margin: 0 0 6px; opacity: 0.85; text-align: left; }
+        /* ═══ 和文単語カテゴリ用カナ入力UI ═══ */
+        #kana-input-display {
+            font-size: 2rem;
+            letter-spacing: 5px;
+            min-height: 3.6rem;
+            border: 1px solid var(--border);
+            border-top: 2px solid var(--primary);
+            padding: 10px 12px;
+            background: var(--bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+        #kana-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+        .kana-btn {
+            padding: 8px 2px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s;
+        }
+        .kana-btn:hover { border-color: var(--primary-dim); color: var(--primary-dim); }
+        .kana-btn:active { transform: scale(0.95); background: rgba(0,192,96,0.12); }
+        .kana-modifier-row { display: flex; gap: 6px; margin-bottom: 10px; }
+        .kana-modifier-row button {
+            flex: 1;
+            padding: 8px 2px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .kana-modifier-row button:hover { border-color: var(--primary-dim); color: var(--primary-dim); }
         .toggle-item {
             grid-column: 1 / -1;
             display: flex;
@@ -666,6 +737,12 @@
     <!-- ═══ START SCREEN ═══ -->
     <div id="start-screen">
         <div id="mode-settings" style="position:relative;">
+            <!-- 単語種別タブ -->
+            <div class="mode-tabs-label">▸ 単語種別</div>
+            <div class="mode-tabs" id="wordcat-tabs">
+                <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 欧文コールサイン</button>
+                <button class="mode-tab" id="wc-wabun" onclick="selectWordCategory('WABUN')">ア 和文単語</button>
+            </div>
             <!-- 音声チェック：右上 -->
             <label id="audio-check-item" class="toggle-item" for="audio-check" style="display:flex;position:absolute;top:0;right:0;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);letter-spacing:1px;cursor:pointer;">
                 <span style="font-size:0.95rem;line-height:1;">🔊</span>
@@ -717,6 +794,12 @@
                         <option value="5">レベル5</option>
                     </select>
                 </div>
+                <label class="setting-item toggle-item" for="oneshot-mode-check">
+                    <span class="toggle-icon">⚡</span>
+                    <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
+                    <span class="toggle-switch"></span>
+                </label>
             </div>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:4px;">
                 <button class="start-key-hint" onclick="unlockAndPrepare()"><span class="start-keycap">A</span>キーでスタート</button>
@@ -762,6 +845,20 @@
                 <input type="text" id="mobile-input" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="send">
             </div>
             <button id="rx-submit-btn" onclick="submitRxInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:8px;letter-spacing:2px;opacity:0.85;">▶ ENTER</button>
+        </div>
+        <!-- 和文単語カテゴリ: カナボタンで解答する入力エリア（キーボードのカナ入力(IME)に
+             頼らず、クリック/タップだけで誰でも解答できるようにするための専用UI） -->
+        <div id="rx-kana-area" class="hidden">
+            <div id="kana-input-display"><span id="kana-buffer-display"></span></div>
+            <div id="kana-grid"></div>
+            <div class="kana-modifier-row">
+                <button type="button" onclick="kanaMarkTap('dakuten')">゛濁点</button>
+                <button type="button" onclick="kanaMarkTap('handakuten')">゜半濁点</button>
+                <button type="button" onclick="kanaChoonTap()">ー長音</button>
+                <button type="button" onclick="kanaBackspace()">⌫ 戻す</button>
+                <button type="button" onclick="kanaClear()">クリア</button>
+            </div>
+            <button id="kana-submit-btn" onclick="submitKanaInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:4px;letter-spacing:2px;opacity:0.85;">▶ 確定</button>
         </div>
         <div id="status-msg">READY...</div>
         <button class="quit-btn" onclick="quitGame()">■ QUIT (中断)</button>

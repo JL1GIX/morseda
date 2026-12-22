@@ -7,6 +7,134 @@ const MORSE_CODE = {
     '6':'-....','7':'--...','8':'---..','9':'----.',
     '/':'-..-.', // ポータブル
 };
+
+// ── 和文モールス符号(Wabun code) ─────────────────────────────────────────────────
+// 複数の独立したソース（和文モールス符号のWikipedia表・CW入門サイト等）を突き合わせて
+// 検証済みの、濁点・半濁点・長音符を含む標準的な和文モールス符号表。
+// 対応範囲: 基本48音（ん含む）＋濁音・半濁音（例: カ+濁点→ガ）＋長音符(ー)。
+// 対応していないもの: 小書き文字(ッ・ャ・ュ・ョ・ァ・ィ・ゥ・ェ・ォ)・促音。
+// これらに固有の和文モールス符号は存在しない（電信では通常、本来のカナの符号で代用される）ため、
+// v1では単語リスト側でこれらの文字を含む単語を避けることで対応している。
+const WABUN_BASE_CODE = {
+    'ア':'--.--','イ':'.-','ウ':'..-','エ':'-.---','オ':'.-...',
+    'カ':'.-..','キ':'-.-..','ク':'...-','ケ':'-.--','コ':'----',
+    'サ':'-.-.-','シ':'--.-.','ス':'---.-','セ':'.---.','ソ':'---.',
+    'タ':'-.','チ':'..-.','ツ':'.--.','テ':'.-.--','ト':'..-..',
+    'ナ':'.-.','ニ':'-.-.','ヌ':'....','ネ':'--.-','ノ':'..--',
+    'ハ':'-...','ヒ':'--..-','フ':'--..','ヘ':'.','ホ':'-..',
+    'マ':'-..-','ミ':'..-.-','ム':'-','メ':'-...-','モ':'-..-.',
+    'ヤ':'.--','ユ':'-..--','ヨ':'--',
+    'ラ':'...','リ':'--.','ル':'-.--.','レ':'---','ロ':'.-.-',
+    'ワ':'-.-','ヰ':'.-..-','ヱ':'.--..','ヲ':'.---','ン':'.-.-.',
+};
+// 濁点(゛)・半濁点(゜)の符号。濁音・半濁音は電信上、基本カナの符号を送った後、通常の
+// 文字間ギャップを置いてこの符号を続けて送る「2つの符号群」として扱う（例: ガ＝「カ」＋
+// 間隔＋「゛」の2群）。1つの符号として連結してしまうと、他の基本カナの符号と偶然一致する
+// 場合がある（例: ハ「－・・・」とダ＝タ「－・」＋濁点「・・」を連結した「－・・・」が同じ
+// になってしまう）ため、2群に分けることで曖昧さを避けている。
+const WABUN_DAKUTEN_CODE = '..';
+const WABUN_HANDAKUTEN_CODE = '..--.';
+// 濁点・半濁点が付けられる基本カナの対応表（かな入力UI・濁音/半濁音の2群展開に使用）
+const WABUN_DAKUTEN_MAP = { 'カ':'ガ','キ':'ギ','ク':'グ','ケ':'ゲ','コ':'ゴ','サ':'ザ','シ':'ジ','ス':'ズ','セ':'ゼ','ソ':'ゾ','タ':'ダ','チ':'ヂ','ツ':'ヅ','テ':'デ','ト':'ド','ハ':'バ','ヒ':'ビ','フ':'ブ','ヘ':'ベ','ホ':'ボ' };
+const WABUN_HANDAKUTEN_MAP = { 'ハ':'パ','ヒ':'ピ','フ':'プ','ヘ':'ペ','ホ':'ポ' };
+// 逆引き（濁音・半濁音カナ→元の基本カナ）。2群展開・かな入力UIで使用。
+const WABUN_DAKUTEN_BASE_OF = {};
+Object.entries(WABUN_DAKUTEN_MAP).forEach(([base, voiced]) => { WABUN_DAKUTEN_BASE_OF[voiced] = base; });
+const WABUN_HANDAKUTEN_BASE_OF = {};
+Object.entries(WABUN_HANDAKUTEN_MAP).forEach(([base, voiced]) => { WABUN_HANDAKUTEN_BASE_OF[voiced] = base; });
+// 長音符(ー)は濁音・半濁音と違い基本カナの変形ではなく、単独の文字として独自の符号を持つ。
+const WABUN_CHOON_CODE = '.--.-';
+
+// WABUN_MORSE_CODE: 実際に1つの符号群として送出・判定する文字の符号表。
+// 基本48音＋長音符(ー)に加え、濁点(゛)・半濁点(゜)そのものも「1つの符号群」として含む
+// （濁音・半濁音のカナ自体はここには含まない。2群に展開して扱うため）。
+const WABUN_MORSE_CODE = Object.assign({}, WABUN_BASE_CODE, {
+    'ー': WABUN_CHOON_CODE,
+    '゛': WABUN_DAKUTEN_CODE,
+    '゜': WABUN_HANDAKUTEN_CODE,
+});
+const WABUN_MORSE_REVERSE = {};
+Object.entries(WABUN_MORSE_CODE).forEach(([ch, code]) => { WABUN_MORSE_REVERSE[code] = ch; });
+
+// 表示上の1文字(和文単語中の1カナ。濁音・半濁音も含む)を、実際に打鍵・判定する
+// 符号群の配列に展開する。基本カナ・長音符は1群のまま、濁音・半濁音は
+// [基本カナ, '゛'または'゜'] の2群に展開する。
+function wabunCharToGroups(ch) {
+    if (WABUN_DAKUTEN_BASE_OF[ch]) return [WABUN_DAKUTEN_BASE_OF[ch], '゛'];
+    if (WABUN_HANDAKUTEN_BASE_OF[ch]) return [WABUN_HANDAKUTEN_BASE_OF[ch], '゜'];
+    return [ch];
+}
+
+// 「身近な単語」カテゴリ（欧文単語）: お遊びモードから移植した単語リスト。
+const GENERAL_WORD_LIST = [
+    'CAT','DOG','SUN','RUN','PEN','CAR','BUS','MAP','BOX','KEY','TEA','CUP','BAG','HAT','EGG',
+    'RAIN','BIRD','FISH','MOON','STAR','TREE','BOOK','DESK','LAMP','DOOR','WALL','ROOM','GAME',
+    'PLAY','WORK','TIME','YEAR','HAND','FOOT','HEAD','EYES','HAIR','FACE','SHOE','WIND','SNOW',
+    'CLOUD','LIGHT','SMILE','HEART','MUSIC','DANCE','HOUSE','TABLE','CHAIR','PHONE','WATCH','CLOCK',
+    'APPLE','BREAD','MILK','RICE','MEAT','FRUIT','WATER','EARTH','FIRE','HAPPY','SLEEP','SMALL',
+    'GREEN','BLACK','WHITE','WHEEL','TRAIN','PLANE','SHIP','ROAD','PARK','SCHOOL','FRIEND','FAMILY',
+    'MORSE','RADIO','PADDLE','SIGNAL','ANTENNA','CONTEST','SOS',
+    'SKY','ICE','TOY','JAM','OWL','BEE','ANT','COW','PIG','FOX','BAT','ARM','LEG',
+    'EAR','LIP','JOB','ZOO','BOY','WEB','SEA','TOP','BED','CAP','JAR','VAN','WOLF',
+    'DEER','DUCK','GOAT','LION','BEAR','FROG','CRAB','CAKE','SOUP','CORN','MEAL','SALT','SOAP',
+    'WOOD','ROCK','LAKE','HILL','LEAF','GOLD','GATE','GIFT','COIN','FLAG','RING','BELL','DRUM',
+    'HORN','WIRE','CODE','BAND','DIAL','TUNE','BEAM','WAVE','VOLT','UNIT','TEST','TEAM','GOAL',
+    'RACE','OCEAN','RIVER','STORM','BEACH','FIELD','GRASS','STONE','GLASS','PAPER','PLANT','POWER','SOUND',
+    'VOICE','SPACE','BRAVE','QUIET','SHARP','QUICK','FRESH','SWEET','YOUNG','THANK','SORRY','TODAY','NIGHT',
+    'CANDY','JUICE','MONEY','PARTY','PIZZA','PLATE','SPOON','KNIFE','TOWEL',
+    'HANA','BORN','BLOOM',
+    'DROP','ROSE','FLOWER','BURN','BLUE','JEANS','BAD','LOVE','BODY','STOP','COLD','ALL','GIRL','ARREST',
+    'CITY','404','AMATEUR','HAM','PINK','MAGIC','HOLE','FLIP'
+];
+// 「和文単語」カテゴリ: 本物の和文モールス符号(カタカナ)で出題する、身近な単語リスト。
+// 小書き文字・促音(ッャュョァィゥェォ)を含む単語は、専用の和文モールス符号が存在しないため
+// 意図的に除外している（詳細はPROJECT_MEMO参照）。
+const WABUN_WORD_LIST = [
+    'サクラ','トモダチ','ニホン','サカナ','ヤマ','カワ','ソラ','ハナ','ホシ','ツキ',
+    'クモ','アメ','ユキ','カゼ','ウミ','モリ','イヌ','ネコ','トリ','ウマ',
+    'クルマ','デンワ','ホン','ミズ','ヒカリ','カミ','テガミ','ニワ','イシ','キリ',
+    'アサ','ヒル','ヨル','ハル','ナツ','アキ','フユ','ミカン','リンゴ','トケイ',
+    'メガネ','サイフ','クツ','フク','カサ','ニク','サカ','ミチ','エキ','マチ',
+    'ムラ','シマ','ケーキ','コーヒー','カード','ノート','バス','ギター','ソース','レモン',
+    'バナナ','トマト','パン','ピアノ','ペン','ポスト','テレビ','ラジオ','ズボン','ガラス',
+    'バラ','ボール','ドア','ゴム',
+];
+
+// 単語出題を完全ランダムではなく、袋(bag)から1つずつ引く方式にする（カテゴリごとに独立した袋）。
+// リストをシャッフルして袋に入れ、引ききる(1周)までは同じ単語が再び出ないようにし、
+// 1周使い切ったら次の周として改めてシャッフルし直す(周ごとの並びはランダム)。周の継ぎ目で
+// 同じ単語が連続しないようにも調整する。
+const _wordBags = {};   // カテゴリ名 → 現在の袋(配列)
+const _lastWords = {};  // カテゴリ名 → 直前に引いた単語
+function _shuffleWordList(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+function pickWordFromBag(category, list) {
+    if (list.length <= 1) return list[0];
+    if (!_wordBags[category] || _wordBags[category].length === 0) {
+        _wordBags[category] = _shuffleWordList(list);
+        const bag = _wordBags[category];
+        if (bag.length > 1 && bag[bag.length - 1] === _lastWords[category]) {
+            const swapIdx = Math.floor(Math.random() * (bag.length - 1));
+            const lastIdx = bag.length - 1;
+            [bag[lastIdx], bag[swapIdx]] = [bag[swapIdx], bag[lastIdx]];
+        }
+    }
+    const w = _wordBags[category].pop();
+    _lastWords[category] = w;
+    return w;
+}
+// 新しいゲーム開始時に呼び、全カテゴリの袋を空にして次回pickWordFromBag()で新しい
+// 1周目から始まるようにする。
+function resetAllWordBags() {
+    Object.keys(_wordBags).forEach(k => { _wordBags[k] = []; });
+    Object.keys(_lastWords).forEach(k => { _lastWords[k] = ''; });
+}
 // RST（コンテストナンバー）先頭の「599」は、非初心者モードでは慣例的に必ず「5NN」で送出する
 // （それ以外の数字、およびコールサインの数字は常に本来の符号のまま。初心者モードは常に599のまま）。
 // 正解判定では599/5NNどちらの入力も許容する（非初心者モードのみ。初心者モードは599のみ正解）。
@@ -21,13 +149,21 @@ function normalizeRstPrefix(str) {
 const LANG = (document.documentElement.lang === 'en') ? 'en' : 'ja';
 const I18N = {
     listening:   { ja: '受信中...', en: 'RECEIVING...' },
+    modeDescWordPart_CALLSIGN: {
+        ja: 'コールサインとRSTを交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
+        en: 'Copy an alternating callsign and RST report.<br>Press Enter to judge. Copy accurately.'
+    },
+    modeDescWordPart_WABUN: {
+        ja: '和文単語を受信せよ。<br>下のカナボタンで解答し、「確定」ボタンで判定。正確にコピーせよ。',
+        en: 'Copy a Japanese word (katakana), sent in Wabun (Japanese) Morse code.<br>Answer with the kana buttons below, then press "Submit" to judge. Copy accurately.'
+    },
     setNameBtn:    { ja: '✏️ 名前を設定', en: '✏️ Set Name' },
     settingBtn:    { ja: '設定中...', en: 'Setting...' },
     setDoneBtn:    { ja: '✓ 設定済み', en: '✓ Done' },
     setFailAlert:  { ja: '設定に失敗しました。もう一度お試しください。', en: 'Failed to set name. Please try again.' },
-    shareText: (minutes, score) => ({
-        ja: `【モールス打】\n受信モード\n${minutes}分間で${score}文字\n#モールス打 #アマチュア無線 #CW #モールス信号\nhttps://jl1gix.com`,
-        en: `[Morseda]\nReceive Mode\n${score} characters in ${minutes} min\n#Morseda #AmateurRadio #CW #MorseCode\nhttps://jl1gix.com/en/`
+    shareText: (minutes, score, wordSuffix) => ({
+        ja: `【モールス打】\n受信モード${wordSuffix}\n${minutes}分間で${score}文字\n#モールス打 #アマチュア無線 #CW #モールス信号\nhttps://jl1gix.com`,
+        en: `[Morseda]\nReceive Mode${wordSuffix}\n${score} characters in ${minutes} min\n#Morseda #AmateurRadio #CW #MorseCode\nhttps://jl1gix.com/en/`
     }),
     registering:       { ja: '登録中...', en: 'Registering...' },
     registeringRetry:  (n) => ({ ja: `登録中... (再試行 ${n}/2)`, en: `Registering... (retry ${n}/2)` }),
@@ -95,6 +231,13 @@ let isWaitingNext = false, nextType = 'CALLSIGN';
 let currentWordIsCallsign = true; // 現在のcurrentWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
 let DOT_TIME = 1.2 / 15; // 15 WPM default
 let beginnerMode = false;
+// wordCategory: 'CALLSIGN'(欧文コールサイン) | 'WABUN'(和文単語)。受信モードには
+// 送信モードの「欧文単語(GENERAL)」カテゴリは無い（熊谷さんの仕様指定通り）。
+let wordCategory = 'CALLSIGN';
+// oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
+let oneshotMode = false;
+// 和文単語カテゴリの解答用カナバッファ（カナボタンで組み立てる解答文字列）
+let kanaBuffer = '';
 let gameStartTimer = null;
 const gameMode = 'RX';
 // Scope state
@@ -154,7 +297,132 @@ function updateRxUrlState() {
     params.set('beginner', (beginnerCheck && beginnerCheck.checked) ? '1' : '0');
     if (timeSelect) params.set('time', timeSelect.value);
     if (noiseSelect) params.set('noise', noiseSelect.value);
+    params.set('wordcat', wordCategory);
+    params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+}
+// 単語種別タブ（欧文コールサイン/和文単語）のクリック処理。送信モードと同じ関数名・
+// 同じ仕組み(selectWordCategory)だが、受信モードには送信モードの「欧文単語」カテゴリは無い。
+function selectWordCategory(cat) {
+    wordCategory = cat;
+    const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcWabunBtn    = document.getElementById('wc-wabun');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CALLSIGN');
+    if (wcWabunBtn)    wcWabunBtn.classList.toggle('active',    cat === 'WABUN');
+    const rxArea     = document.getElementById('rx-area');
+    const rxKanaArea = document.getElementById('rx-kana-area');
+    if (rxArea)     rxArea.classList.toggle('hidden', cat === 'WABUN');
+    if (rxKanaArea) rxKanaArea.classList.toggle('hidden', cat !== 'WABUN');
+    updateRxModeDesc();
+    updateRxUrlState();
+}
+// 一発勝負(ミスで即終了)トグルの変更処理
+function setOneshotMode(checked) {
+    oneshotMode = checked;
+    updateRxUrlState();
+}
+function updateRxModeDesc() {
+    const el = document.getElementById('mode-description');
+    if (el) el.innerHTML = t('modeDescWordPart_' + wordCategory);
+}
+
+// ── 和文単語カテゴリ: カナ入力UI ────────────────────────────────────────────────
+// 50音図の並び順（ヤ行のい・え段、ワ行のう段は本来空白のため''にしてグリッドの位置だけ揃える）
+const KANA_GRID_ROWS = [
+    ['ア','イ','ウ','エ','オ'],
+    ['カ','キ','ク','ケ','コ'],
+    ['サ','シ','ス','セ','ソ'],
+    ['タ','チ','ツ','テ','ト'],
+    ['ナ','ニ','ヌ','ネ','ノ'],
+    ['ハ','ヒ','フ','ヘ','ホ'],
+    ['マ','ミ','ム','メ','モ'],
+    ['ヤ','','ユ','','ヨ'],
+    ['ラ','リ','ル','レ','ロ'],
+    ['ワ','ヰ','','ヱ','ヲ'],
+    ['ン','','','',''],
+];
+function buildKanaGrid() {
+    const grid = document.getElementById('kana-grid');
+    if (!grid || grid.children.length > 0) return; // 二重生成を防ぐ
+    KANA_GRID_ROWS.forEach(row => {
+        row.forEach(ch => {
+            if (!ch) { grid.appendChild(document.createElement('span')); return; }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'kana-btn';
+            btn.textContent = ch;
+            btn.onclick = () => kanaCharTap(ch);
+            grid.appendChild(btn);
+        });
+    });
+}
+function renderKanaBuffer() {
+    const el = document.getElementById('kana-buffer-display');
+    if (el) el.textContent = kanaBuffer;
+}
+function kanaCharTap(ch) {
+    if (!isPlaying || isWaitingNext) return;
+    kanaBuffer += ch;
+    renderKanaBuffer();
+}
+// 濁点(゛)・半濁点(゜)ボタン: 直前のカナを濁音/半濁音に変換する（かな入力の濁点キーと同じ操作感）。
+// 濁点/半濁点を付けられない文字（例: ア、ン）の場合は何もしない。
+function kanaMarkTap(type) {
+    if (!isPlaying || isWaitingNext) return;
+    if (kanaBuffer.length === 0) return;
+    const last = kanaBuffer[kanaBuffer.length - 1];
+    const map = (type === 'dakuten') ? WABUN_DAKUTEN_MAP : WABUN_HANDAKUTEN_MAP;
+    const voiced = map[last];
+    if (!voiced) return;
+    kanaBuffer = kanaBuffer.slice(0, -1) + voiced;
+    renderKanaBuffer();
+}
+function kanaChoonTap() {
+    if (!isPlaying || isWaitingNext) return;
+    kanaBuffer += 'ー';
+    renderKanaBuffer();
+}
+function kanaBackspace() {
+    if (!isPlaying || isWaitingNext) return;
+    kanaBuffer = kanaBuffer.slice(0, -1);
+    renderKanaBuffer();
+}
+function kanaClear() {
+    if (!isPlaying || isWaitingNext) return;
+    kanaBuffer = '';
+    renderKanaBuffer();
+}
+// 和文単語カテゴリの解答確定（テキスト入力のsubmitRxInput()に相当）
+function submitKanaInput() {
+    if (!isPlaying || isWaitingNext) return;
+    const kanaDisplayFrame = document.getElementById('kana-input-display');
+    if (kanaDisplayFrame) { kanaDisplayFrame.classList.remove('flash-correct', 'flash-error'); void kanaDisplayFrame.offsetWidth; }
+    const inputMatches = (kanaBuffer === currentWord) && currentWord !== '';
+    if (inputMatches) {
+        kanaBuffer = '';
+        renderKanaBuffer();
+        score += currentWord.length;
+        document.getElementById('score').innerText = score;
+        isWaitingNext = true;
+        if (kanaDisplayFrame) kanaDisplayFrame.classList.add('flash-correct');
+        killCurrentAudio();
+        document.getElementById('status-msg').innerText = '✓ COPY OK';
+        setTimeout(() => {
+            if (!isPlaying) return;
+            isWaitingNext = false;
+            document.getElementById('status-msg').innerText = t('listening');
+            nextWord();
+        }, 500);
+    } else {
+        if (kanaDisplayFrame) kanaDisplayFrame.classList.add('flash-error');
+        // 一発勝負モード: ミス1回で即ゲーム終了（全カテゴリ共通）
+        if (oneshotMode) {
+            isWaitingNext = true;
+            document.getElementById('status-msg').innerText = '✗ MISS';
+            killCurrentAudio();
+            setTimeout(() => endGame(), 350);
+        }
+    }
 }
 
 // ── Audio unlock + prepare ─────────────────────────────────────────────────────
@@ -195,7 +463,13 @@ function unlockAndPrepare() {
     document.documentElement.classList.add('game-active');
     document.body.classList.add('game-active');
     document.getElementById('game-start-overlay').classList.remove('hidden');
-    mobileInput.focus();
+    if (wordCategory === 'WABUN') {
+        buildKanaGrid();
+        kanaBuffer = '';
+        renderKanaBuffer();
+    } else {
+        mobileInput.focus();
+    }
     initScope();
     startScopeAnimation();
     const startReadyAt = performance.now() + 1000;
@@ -219,6 +493,7 @@ function startGame() {
     masterGain.gain.setValueAtTime(1, audioCtx.currentTime);
     timerId = setInterval(tick, 1000);
     isWaitingNext = false; nextType = 'CALLSIGN';
+    resetAllWordBags();
     document.getElementById('status-msg').innerText = t('listening');
     nextWord();
 }
@@ -539,9 +814,16 @@ function tick() {
 }
 
 function nextWord() {
-    currentWordIsCallsign = (nextType === 'CALLSIGN');
-    currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
-    nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
+    if (wordCategory === 'WABUN') {
+        currentWordIsCallsign = false;
+        currentWord = pickWordFromBag('WABUN', WABUN_WORD_LIST);
+    } else {
+        currentWordIsCallsign = (nextType === 'CALLSIGN');
+        currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
+        nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
+    }
+    kanaBuffer = '';
+    renderKanaBuffer();
     playMorseLoop();
 }
 
@@ -557,14 +839,18 @@ function playMorse(text) {
     const startMs   = Date.now() + 100;
     let offset = 0;
     const charEntries = [];
-    text.split('').forEach((char, idx) => {
-        // 非初心者モードでも、カットナンバー音を送出するのはRST先頭の「599」→「5NN」のみ。
-        // それ以外の数字（エリア・サフィックス部分）およびコールサインの数字は常に本来の符号のまま。
+    const codeTable = (wordCategory === 'WABUN') ? WABUN_MORSE_CODE : MORSE_CODE;
+    // 和文単語は濁音・半濁音(例: ガ)を[基本カナ, '゛'/'゜']の2符号群に展開してから再生する
+    // (送信モードのtxGroups相当。詳細はwabunCharToGroups()・PROJECT_MEMO参照)。
+    const units = (wordCategory === 'WABUN') ? Array.from(text).flatMap(ch => wabunCharToGroups(ch)) : text.split('');
+    units.forEach((char, idx) => {
+        // 非初心者モードでも、カットナンバー音を送出するのはRST先頭の「599」→「5NN」のみ
+        // （欧文コールサインカテゴリのみに適用。それ以外の数字・和文単語には影響しない）。
         let playChar = char;
-        if (!beginnerMode && !currentWordIsCallsign && idx < 3 && char === '9') {
+        if (wordCategory === 'CALLSIGN' && !beginnerMode && !currentWordIsCallsign && idx < 3 && char === '9') {
             playChar = 'N';
         }
-        const code = MORSE_CODE[playChar];
+        const code = codeTable[playChar];
         if (!code) return;
         const charStartOffset = offset;
         code.split('').forEach(symbol => {
@@ -618,6 +904,14 @@ function submitRxInput() {
         }, 500);
     } else {
         displayFrame.classList.add('flash-error');
+        // 一発勝負モード: ミス1回で即ゲーム終了（全カテゴリ共通）
+        if (oneshotMode) {
+            isWaitingNext = true;
+            document.getElementById('status-msg').innerText = '✗ MISS';
+            killCurrentAudio();
+            setTimeout(() => endGame(), 350);
+            return;
+        }
         setTimeout(() => focusMobile(), 50);
     }
 }
@@ -1001,7 +1295,8 @@ function endGame() {
 // ── SNS Share ──────────────────────────────────────────────────────────────────
 function getShareText() {
     const minutes = Math.round(initialSeconds / 60);
-    return t('shareText', minutes, score);
+    const wordSuffix = (wordCategory === 'WABUN') ? (LANG === 'en' ? ' (Wabun)' : '（和文）') : '';
+    return t('shareText', minutes, score, wordSuffix);
 }
 function shareX() {
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(getShareText())}`;
@@ -1105,9 +1400,27 @@ async function setNickname() {
             noiseSelect.value = noiseParam;
         }
     }
+    // 単語種別タブ（欧文コールサイン/和文単語）の復元。selectWordCategory()を呼ばず
+    // 直接state+表示を同期するのは、他のチェックボックスと同じく、この時点ではまだ
+    // 呼び出す必要の無い副作用(updateRxModeDesc/updateRxUrlState)を避けるため
+    // (updateRxModeDesc()はこのIIFEの後で改めて1回だけ呼ばれる)。
+    const wordcatParam = params.get('wordcat');
+    if (['CALLSIGN', 'WABUN'].includes(wordcatParam)) wordCategory = wordcatParam;
+    const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcWabunBtn    = document.getElementById('wc-wabun');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
+    if (wcWabunBtn)    wcWabunBtn.classList.toggle('active',    wordCategory === 'WABUN');
+    const rxArea     = document.getElementById('rx-area');
+    const rxKanaArea = document.getElementById('rx-kana-area');
+    if (rxArea)     rxArea.classList.toggle('hidden', wordCategory === 'WABUN');
+    if (rxKanaArea) rxKanaArea.classList.toggle('hidden', wordCategory !== 'WABUN');
+    // 一発勝負(ミスで即終了)トグルの復元
+    const oneshotCheck = document.getElementById('oneshot-mode-check');
+    if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }
     syncTimeTabs();
 })();
 
 // ── Initialize WPM readout on page load ─────────────────────────────────────────
 updateWpmReadout('wpm-select', 'wpm-readout-val', 'wpm-readout-band');
 syncTimeTabs();
+updateRxModeDesc();
