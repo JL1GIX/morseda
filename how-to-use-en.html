@@ -109,8 +109,8 @@
     <ul>
         <li><strong>Receive Mode</strong>: Listen to CW tones from your speakers and type what you hear on the keyboard</li>
         <li><strong>Transmit Mode</strong>: Convert the characters shown on screen into Morse code using the keyboard or a paddle</li>
-        <li><strong>Fun Mode</strong>: Same controls as Transmit Mode, but with familiar English words as the material for casual play</li>
     </ul>
+    <p>In both Receive Mode and Transmit Mode, tabs at the top of the lobby screen let you choose the type of material (Callsign, General Words, or Wabun Words). See each mode's section below for details.</p>
     <p>From the bottom of the page you can also access the Ranking, the Morse Code Table, and other learning content.</p>
 
     <h2>3. How to Use Receive Mode</h2>
@@ -122,6 +122,14 @@
         <li><strong>Morse Speed (WPM)</strong>: Choose from 10 to 35 WPM in 1 WPM steps (default 35 WPM)</li>
         <li><strong>Beginner Mode</strong>: Shows the Morse code for the character currently being sent, in real time. Turning it on adds a "beginner" mark when you register your score</li>
     </ul>
+
+    <h3>Word Category &amp; One Shot</h3>
+    <p>The tab row at the very top of the settings screen lets you choose the type of material.</p>
+    <ul>
+        <li><strong>📡 Callsign</strong>: As before, a callsign and an RST report are presented alternately</li>
+        <li><strong>ア Wabun Words</strong>: Real Japanese (Wabun) Morse code is used to present familiar Japanese words written in katakana. Instead of a keyboard, you answer by tapping the kana buttons shown at the bottom of the screen (plus buttons for dakuten, handakuten, chōon, and a confirm button)</li>
+    </ul>
+    <p>Turning on "⚡ One Shot (end instantly on a mistake)" means a single wrong answer ends the game on the spot — no second chances.</p>
 
     <h3>Audio Check</h3>
     <p>Checking "🔊 Audio Check" at the top right loops the SOS pattern (・・・−−−・・・) so you can adjust your headphone or speaker volume and check the sound quality. Changing the WPM or the noise level automatically updates the Audio Check playback to match.</p>
@@ -136,7 +144,8 @@
         <li><strong>Callsign example</strong>: JL1GIX, 7K1ABC, 8J1RL/1</li>
         <li><strong>RST example</strong>: 599108H (599 + prefecture code 108 + suffix letter). The leading "599" is conventionally sent as "5NN" outside Beginner Mode, but typing either 599 or 5NN counts as correct (in Beginner Mode it is always sent as 599, and only 599 counts as correct)</li>
     </ul>
-    <p>Type what you heard into the input field at the bottom of the screen and press Enter to check it. If correct, you move to the next item; if wrong, the screen flashes red and the same item continues.</p>
+    <p>Type what you heard into the input field at the bottom of the screen and press Enter to check it. If correct, you move to the next item; if wrong, the screen flashes red and the same item continues (with One Shot mode on, a wrong answer ends the game on the spot).</p>
+    <p>When the Wabun Words category is selected, a word is played in Wabun Morse code instead of a callsign/RST. Build what you heard by tapping the kana buttons at the bottom of the screen, then check it with the confirm button (the same correct/incorrect feedback applies).</p>
 
     <h3>Scoring</h3>
     <p>Your score is simply the number of characters you get right. You compete on how many you can correctly answer within the 1, 3, or 5 minute time limit.</p>
@@ -145,6 +154,15 @@
     <p>You can stop before the time limit is up using the QUIT button. Quitting resets your score and it will not be registered to the ranking.</p>
 
     <h2>4. How to Use Transmit Mode</h2>
+
+    <h3>Word Category &amp; One Shot</h3>
+    <p>The tab row at the very top of the lobby screen lets you choose the type of material.</p>
+    <ul>
+        <li><strong>📡 Callsign</strong>: As before, a callsign and an RST report are presented alternately</li>
+        <li><strong>🔤 General Words</strong>: Familiar English words like CAT or DOG — a relaxed, casual mode to key</li>
+        <li><strong>ア Wabun Words</strong>: Real Japanese (Wabun) Morse code is used to present familiar Japanese words written in katakana. See "Keying the Wabun Words Category" below for how to key it</li>
+    </ul>
+    <p>Turning on "⚡ One Shot (end instantly on a mistake)" means a single wrong keying ends the game on the spot (with it off, you can re-key the same character as many times as needed, as before).</p>
 
     <h3>Keyboard Controls</h3>
     <p>On desktop, you can use keyboard keys as a CW keyer.</p>
@@ -172,32 +190,12 @@
     <h3>Keying the Contest Number (RST)</h3>
     <p>The RST is presented with a leading "5NN", like "5NN108H". For the leading "NN" part, keying it as 5NN (N, N) or as 599 (9, 9) both count as correct, but mixing the two conventions between the first and second letter (e.g. "59N" or "5N9") counts as incorrect. For contest number digits, keying 1 as "1" or "A", 0 as "0", "O", or "T", and 9 as "9" or "N" all count as correct (cut numbers). Callsign digits, however, only count as correct when keyed as the actual digit.</p>
 
-    <h2>5. Fun Mode</h2>
-    <p>Enter from "🎮 Fun Mode" on the home page. The controls (keyboard, paddle, decode timing) are the same as Transmit Mode. On the lobby screen, pick a "Word Category" and a "Play Style" before you start.</p>
+    <h3>Keying the Wabun Words Category</h3>
+    <p>In the Wabun Words category, you key each kana of the target word in Wabun Morse code, one at a time. A voiced or semi-voiced kana (e.g. ガ, パ) is keyed as two groups in sequence, with the normal inter-character gap between them: first the code for its base kana, then the code for dakuten (・・) or handakuten (・・－－・). The chōon (long vowel mark, ー) is its own standalone character with its own code (・－－・－). With Beginner Mode on, the code for whichever group you should key next (base kana, dakuten/handakuten, or chōon) is shown as a hint each time. Morse Board already supports Wabun paddle input and sends the decoded character the same way it does for Latin letters, so it works for keying Wabun words with no extra setup.</p>
+    <p>Note that kana that cannot take dakuten or handakuten (the small kana ッ・ャ・ュ・ョ・ァ・ィ・ゥ・ェ・ォ, and the sokuon) do not appear in the current word list, since Wabun Morse code has no distinct codes of its own for them.</p>
 
-    <h3>Word Category</h3>
-    <ul>
-        <li><strong>🔤 Everyday Words</strong>: Familiar English words like CAT or DOG — a relaxed, casual mode</li>
-        <li><strong>📡 Callsign + Contest Number</strong>: Just like Transmit Mode, a callsign and an RST (contest number) are presented alternately. Cut numbers (1→A, 0→O/T, 9→N) count as correct here too, same as in Transmit Mode</li>
-    </ul>
-
-    <h3>Play Style</h3>
-    <ul>
-        <li><strong>Normal</strong>: The standard rule — a mistake has no penalty, and play simply moves on to the next word</li>
-        <li><strong>One Shot</strong>: A single mistake ends the game immediately — no second chances</li>
-    </ul>
-
-    <h3>Common Rules</h3>
-    <ul>
-        <li>Each word has its own time limit, and you must finish keying it before the "📡 SIGNAL" bar at the bottom runs out (if you don't make it, the signal fades (QSB), the word is lost, and play moves to the next word)</li>
-        <li>The time limit adjusts automatically based on the word's length and your WPM setting</li>
-        <li>Keying a word with zero mistakes extends your overall play time by 1 second (a "+1s" effect appears next to the TIME display)</li>
-        <li>Beginner Mode (which shows the code for the next character) is available here too, just like Receive and Transmit modes</li>
-        <li>Your score is registered to the ranking separately for each Word Category / Play Style combination</li>
-    </ul>
-
-    <h2>6. Free Input Mode</h2>
-    <p>The "📝 Free Input Mode" button on the Transmit Mode or Fun Mode settings screen (or the F key / Morse Board: key ..-.) lets you key freely and hear the tones without any assigned material, right there on that mode's screen.</p>
+    <h2>5. Free Input Mode</h2>
+    <p>The "📝 Free Input Mode" button on the Transmit Mode settings screen (or the F key / Morse Board: key ..-.) lets you key freely and hear the tones without any assigned material, right there on that mode's screen.</p>
     <ul>
         <li>No target text is shown — key whatever characters you want</li>
         <li>Decoded characters appear on screen in real time</li>
@@ -207,8 +205,8 @@
     </ul>
     <p>Handy as a stand-in for real equipment when practicing your keying, checking your tone, or memorizing new characters.</p>
 
-    <h2>7. Ranking Feature</h2>
-    <p>After a game ends, submitting your score registers it to the ranking (tallied separately for Receive, Transmit, and Fun modes).</p>
+    <h2>6. Ranking Feature</h2>
+    <p>After a game ends, submitting your score registers it to the ranking (tallied separately for Receive and Transmit modes; regardless of Word Category or One Shot setting, the same mode and time limit share one ranking).</p>
 
     <h3>Registering a Nickname</h3>
     <ul>
@@ -218,10 +216,10 @@
     </ul>
 
     <h3>Viewing the Ranking</h3>
-    <p>From "Ranking" in the footer, you can view top scores broken down by mode (Receive/Transmit/Fun) and time limit (1/3/5 min). Your own standing is also shown as a percentile.</p>
-    <p>Tabs at the top of the Ranking screen let you switch between "All Time" and "📅 Today's Ranking". The Receive & Transmit ranking and the Fun Mode ranking also link to each other from the top of each screen.</p>
+    <p>From "Ranking" in the footer, you can view top scores broken down by mode (Receive/Transmit) and time limit (1/3/5 min). Your own standing is also shown as a percentile.</p>
+    <p>Tabs at the top of the Ranking screen let you switch between "All Time" and "📅 Today's Ranking".</p>
 
-    <h2>8. Troubleshooting</h2>
+    <h2>7. Troubleshooting</h2>
     <ul>
         <li><strong>No sound plays</strong>: Browser autoplay policies require an initial click. Audio is enabled the moment you press "▶ START MISSION". If you still hear nothing, check your browser's or OS's volume settings.</li>
         <li><strong>Transmit Mode isn't decoding my input</strong>: Uneven dot/dash length or spacing prevents recognition. Try lowering the WPM to keep a steady rhythm, aim for a dash about 3x a dot, and leave a bit more space between characters.</li>
@@ -229,45 +227,36 @@
         <li><strong>Receive Mode is hard to copy</strong>: A higher "📻 Noise (QRN)" level is intentionally harder to copy. Lower it to Off or a low level and practice there first, then raise it gradually as you get more comfortable.</li>
     </ul>
 
-    <h2>9. Keyboard Shortcuts</h2>
-    <p>In addition to mouse/tap controls, the following keyboard shortcuts are available. Unless noted otherwise, they work the same way across Receive/Transmit/Fun mode (exceptions are called out in the Screen column). The Morse Board column shows what happens when you key the matching Morse code instead of pressing the key. "Not supported" means there is no Morse Board equivalent for that shortcut.</p>
+    <h2>8. Keyboard Shortcuts</h2>
+    <p>In addition to mouse/tap controls, the following keyboard shortcuts are available. Unless noted otherwise, they work the same way in both Receive and Transmit mode (exceptions are called out in the Screen column). The Morse Board column shows what happens when you key the matching Morse code instead of pressing the key. "Not supported" means there is no Morse Board equivalent for that shortcut.</p>
     <div style="overflow-x:auto">
     <table style="min-width:760px">
     <tr><th>Screen</th><th>Key</th><th>Morse Board</th><th>Action</th></tr>
     <tr><td>Home</td><td>T</td><td>－</td><td>Go to Transmit Mode lobby</td></tr>
     <tr><td>Home</td><td>R</td><td>・－・</td><td>Go to Receive Mode lobby</td></tr>
-    <tr><td>Home</td><td>G</td><td>－－・</td><td>Go to Fun Mode lobby</td></tr>
     <tr><td>Home</td><td>S</td><td>・・・</td><td>Go to the Ranking (Transmit & Receive) page</td></tr>
     <tr><td>Home</td><td>U</td><td>・・－</td><td>Go to the How to Play page</td></tr>
     <tr><td>Lobby</td><td>A</td><td>・－</td><td>Start the game</td></tr>
     <tr><td>Lobby</td><td>1 / 3 / 5</td><td>・－－－－ / ・・・－－ / ・・・・・</td><td>Switch the time-limit tab (1/3/5 min)</td></tr>
-    <tr><td>Lobby (Fun Mode)</td><td>N</td><td>－・</td><td>Switch to the "Normal" play-style tab</td></tr>
-    <tr><td>Lobby (Fun Mode)</td><td>O</td><td>－－－</td><td>Switch to the "One Shot" play-style tab</td></tr>
-    <tr><td>Lobby (Fun Mode)</td><td>G</td><td>－－・</td><td>Switch to the "General Words" word-type tab</td></tr>
-    <tr><td>Lobby (Fun Mode)</td><td>C</td><td>－・－・</td><td>Switch to the "Callsign + Contest Number" word-type tab</td></tr>
-    <tr><td>Lobby (Receive Mode)</td><td>C</td><td>－・－・</td><td>Toggle the audio check on/off</td></tr>
+    <tr><td>Lobby (Transmit)</td><td>C</td><td>－・－・</td><td>Switch to the "Callsign" word-category tab</td></tr>
+    <tr><td>Lobby (Transmit)</td><td>G</td><td>－－・</td><td>Switch to the "General Words" word-category tab</td></tr>
+    <tr><td>Lobby (Transmit/Receive)</td><td>W</td><td>・－－ / not supported (Receive)</td><td>Switch to the "Wabun Words" word-category tab</td></tr>
+    <tr><td>Lobby (Receive)</td><td>K</td><td>Not supported</td><td>Switch to the "Callsign" word-category tab (K is used here instead of C, since C already toggles the audio check)</td></tr>
+    <tr><td>Lobby (Receive)</td><td>C</td><td>Not supported</td><td>Toggle the audio check on/off</td></tr>
+    <tr><td>Lobby (Transmit/Receive)</td><td>O</td><td>－－－ / not supported (Receive)</td><td>Toggle "One Shot (end instantly on a mistake)" on/off</td></tr>
     <tr><td>Lobby</td><td>Esc</td><td>？（・・－－・・）</td><td>Go to the Morse Da home page</td></tr>
-    <tr><td>Lobby</td><td>S</td><td>・・・</td><td>Go to the ranking page for that mode, keeping the currently selected tabs (mode, time limit; in Fun Mode also word type and play style)</td></tr>
-    <tr><td>Lobby (Transmit/Fun Mode)</td><td>F</td><td>・・－・</td><td>Switch to Free Input Mode (in place)</td></tr>
+    <tr><td>Lobby</td><td>S</td><td>・・・</td><td>Go to the ranking page for that mode, keeping the currently selected tabs (mode, time limit)</td></tr>
+    <tr><td>Lobby (Transmit)</td><td>F</td><td>・・－・</td><td>Switch to Free Input Mode (in place)</td></tr>
     <tr><td>Free Input Mode screen</td><td>Esc</td><td>？（・・－－・・）</td><td>Return to that mode's lobby screen</td></tr>
     <tr><td>Free Input Mode screen</td><td>R</td><td>・－・</td><td>Reset everything keyed so far (same as the "↺ RESET" button)</td></tr>
     <tr><td>Result screen</td><td>Esc</td><td>R (・－・; only if that round was played in Morse Board mode)</td><td>Return to the lobby</td></tr>
     <tr><td>Result screen</td><td>/</td><td>－・・－・</td><td>Focus the nickname field (on Morse Board, key again while focused to confirm)</td></tr>
-    <tr><td>Result screen</td><td>S</td><td>・・・</td><td>Go to the ranking page for the mode/time just played (in Fun Mode, also word type/play style); if a score was registered, it is shown highlighted</td></tr>
+    <tr><td>Result screen</td><td>S</td><td>・・・</td><td>Go to the ranking page for the mode/time just played; if a score was registered, it is shown highlighted</td></tr>
     <tr><td>During play</td><td>Esc</td><td>？（・・－－・・）</td><td>Force return to the lobby</td></tr>
     <tr><td>Ranking screen (any mode)</td><td>Esc</td><td>Not supported</td><td>Go to the Morse Da home page</td></tr>
     <tr><td>Ranking screen (TX/RX)</td><td>1 / 3 / 5</td><td>・－－－－ / ・・・－－ / ・・・・・</td><td>Switch the time-limit tab (1/3/5 min)</td></tr>
     <tr><td>Ranking screen (TX/RX)</td><td>R</td><td>・－・</td><td>Switch to the Receive Mode tab</td></tr>
     <tr><td>Ranking screen (TX/RX)</td><td>T</td><td>－</td><td>Switch to the Transmit Mode tab</td></tr>
-    <tr><td>Ranking screen (TX/RX)</td><td>G</td><td>－－・</td><td>Go to the Fun Mode ranking screen with the "General Words" tab open</td></tr>
-    <tr><td>Ranking screen (TX/RX)</td><td>C</td><td>－・－・</td><td>Go to the Fun Mode ranking screen with the "Callsign + Contest Number" tab open</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>1 / 3 / 5</td><td>・－－－－ / ・・・－－ / ・・・・・</td><td>Switch the time-limit tab (1/3/5 min)</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>N</td><td>－・</td><td>Switch to the "Normal" play-style tab</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>O</td><td>－－－</td><td>Switch to the "One Shot" play-style tab</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>G</td><td>－－・</td><td>Switch to the "General Words" word-type tab</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>C</td><td>－・－・</td><td>Switch to the "Callsign + Contest Number" word-type tab</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>R</td><td>・－・</td><td>Go to the TX/RX ranking screen with the Receive Mode tab open</td></tr>
-    <tr><td>Ranking screen (Fun Mode)</td><td>T</td><td>－</td><td>Go to the TX/RX ranking screen with the Transmit Mode tab open</td></tr>
     <tr><td>Any page (except during gameplay)</td><td>H</td><td>・・・・</td><td>Go to the Morse Da home page</td></tr>
     <tr><td>Any page (except during gameplay)</td><td>M</td><td>－－</td><td>Toggle the hamburger menu open/closed</td></tr>
     </table>
@@ -296,7 +285,6 @@
     <a href="/index-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🏠 Home</a>
     <a href="/rx-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">📻 Receive Mode</a>
     <a href="/tx-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">📡 Transmit Mode</a>
-    <a href="/asobi-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🎮 Fun Mode</a>
     <a href="/ranking-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">🏆 Ranking</a>
     <h3 style="color:#eef7f2;font-size:0.75rem;letter-spacing:3px;margin:22px 0 12px;border-bottom:1px solid #1e5c38;padding-bottom:6px;opacity:0.85;">▸ Learning</h3>
     <a href="/how-to-use-en.html" style="display:block;color:#eef7f2;text-decoration:none;padding:7px 0;font-size:0.82rem;">❓ How to Use</a>
