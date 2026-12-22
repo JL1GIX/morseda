@@ -399,6 +399,28 @@ document.addEventListener('keydown', (e) => {
             startFreeMode();
             return;
         }
+        // ロビー画面: 単語種別タブの切り替え。C=欧文コールサイン、G=欧文単語、W=和文単語
+        // （いずれもMorse Boardで対応する符号を打鍵した場合も同じキー入力として届く。
+        // ランキング画面のG/C（お遊びモード削除に伴い廃止済み）と同じ1文字=1カテゴリの考え方を踏襲）。
+        if (!typing && !_capturingFor) {
+            const key = e.key.toUpperCase();
+            if (key === 'C' || key === 'G' || key === 'W') {
+                e.preventDefault();
+                selectWordCategory({ C: 'CALLSIGN', G: 'GENERAL', W: 'WABUN' }[key]);
+                return;
+            }
+            // ロビー画面: Oキー（Morse BoardでOを打鍵した場合も同じキー入力として届く）で
+            // 一発勝負（ミスで即終了）トグルをON/OFF切り替える
+            if (key === 'O') {
+                e.preventDefault();
+                const oneshotCheck = document.getElementById('oneshot-mode-check');
+                if (oneshotCheck) {
+                    oneshotCheck.checked = !oneshotCheck.checked;
+                    setOneshotMode(oneshotCheck.checked);
+                }
+                return;
+            }
+        }
         // シークレットショートカット: Sキー（Morse Boardでsを打鍵した場合も同じキー入力として届く）
         // で、現在選択中の制限時間タブの状態を保ったまま送信モードのランキング画面へ。
         // 使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。

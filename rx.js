@@ -978,6 +978,27 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
+        // ロビー画面: 単語種別タブの切り替え。K=欧文コールサイン、W=和文単語
+        // （Cキーは既に音声チェックのトグルに使用済みのため、送信モードと違いコールサインには
+        // 別の文字(K)を割り当てている。受信モードはMorse Board非対応のため通常のキー入力のみ）
+        if (!typing) {
+            const wcKey = e.key.toUpperCase();
+            if (wcKey === 'K' || wcKey === 'W') {
+                e.preventDefault();
+                selectWordCategory({ K: 'CALLSIGN', W: 'WABUN' }[wcKey]);
+                return;
+            }
+            // ロビー画面: Oキーで一発勝負（ミスで即終了）トグルをON/OFF切り替える
+            if (wcKey === 'O') {
+                e.preventDefault();
+                const oneshotCheck = document.getElementById('oneshot-mode-check');
+                if (oneshotCheck) {
+                    oneshotCheck.checked = !oneshotCheck.checked;
+                    setOneshotMode(oneshotCheck.checked);
+                }
+                return;
+            }
+        }
         // シークレットショートカット: Sキーで、現在選択中の制限時間タブの状態を保ったまま
         // 受信モードのランキング画面へ。使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。
         if (!typing && e.key.toUpperCase() === 'S') {
