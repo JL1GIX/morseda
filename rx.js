@@ -237,7 +237,7 @@ let wordCategory = 'CALLSIGN';
 // oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
 let oneshotMode = false;
 // 和文単語カテゴリの解答用カナバッファ（カナボタンで組み立てる解答文字列）
-let kanaBuffer = '';
+// (kanaBufferは廃止。和文単語の解答は#kana-inputへの直接キーボード入力で行う)
 let gameStartTimer = null;
 const gameMode = 'RX';
 // Scope state
@@ -258,6 +258,7 @@ let charSchedule = [];
 let _sosCtx = null, _sosTimer = null, _sosCompressor = null, _sosNoiseNodes = null;
 // DOM refs
 const mobileInput = document.getElementById('mobile-input');
+const kanaInput = document.getElementById('kana-input');
 const displayFrame = document.getElementById('input-display');
 const beginnerDisplay = document.getElementById('beginner-display');
 let lastDisplayedMorse = null;
@@ -326,81 +327,26 @@ function updateRxModeDesc() {
     if (el) el.innerHTML = t('modeDescWordPart_' + wordCategory);
 }
 
-// ── 和文単語カテゴリ: カナ入力UI ────────────────────────────────────────────────
-// 50音図の並び順（ヤ行のい・え段、ワ行のう段は本来空白のため''にしてグリッドの位置だけ揃える）
-const KANA_GRID_ROWS = [
-    ['ア','イ','ウ','エ','オ'],
-    ['カ','キ','ク','ケ','コ'],
-    ['サ','シ','ス','セ','ソ'],
-    ['タ','チ','ツ','テ','ト'],
-    ['ナ','ニ','ヌ','ネ','ノ'],
-    ['ハ','ヒ','フ','ヘ','ホ'],
-    ['マ','ミ','ム','メ','モ'],
-    ['ヤ','','ユ','','ヨ'],
-    ['ラ','リ','ル','レ','ロ'],
-    ['ワ','ヰ','','ヱ','ヲ'],
-    ['ン','','','',''],
-];
-function buildKanaGrid() {
-    const grid = document.getElementById('kana-grid');
-    if (!grid || grid.children.length > 0) return; // 二重生成を防ぐ
-    KANA_GRID_ROWS.forEach(row => {
-        row.forEach(ch => {
-            if (!ch) { grid.appendChild(document.createElement('span')); return; }
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'kana-btn';
-            btn.textContent = ch;
-            btn.onclick = () => kanaCharTap(ch);
-            grid.appendChild(btn);
-        });
-    });
-}
-function renderKanaBuffer() {
-    const el = document.getElementById('kana-buffer-display');
-    if (el) el.textContent = kanaBuffer;
-}
-function kanaCharTap(ch) {
-    if (!isPlaying || isWaitingNext) return;
-    kanaBuffer += ch;
-    renderKanaBuffer();
-}
-// 濁点(゛)・半濁点(゜)ボタン: 直前のカナを濁音/半濁音に変換する（かな入力の濁点キーと同じ操作感）。
-// 濁点/半濁点を付けられない文字（例: ア、ン）の場合は何もしない。
-function kanaMarkTap(type) {
-    if (!isPlaying || isWaitingNext) return;
-    if (kanaBuffer.length === 0) return;
-    const last = kanaBuffer[kanaBuffer.length - 1];
-    const map = (type === 'dakuten') ? WABUN_DAKUTEN_MAP : WABUN_HANDAKUTEN_MAP;
-    const voiced = map[last];
-    if (!voiced) return;
-    kanaBuffer = kanaBuffer.slice(0, -1) + voiced;
-    renderKanaBuffer();
-}
-function kanaChoonTap() {
-    if (!isPlaying || isWaitingNext) return;
-    kanaBuffer += 'ー';
-    renderKanaBuffer();
-}
-function kanaBackspace() {
-    if (!isPlaying || isWaitingNext) return;
-    kanaBuffer = kanaBuffer.slice(0, -1);
-    renderKanaBuffer();
-}
-function kanaClear() {
-    if (!isPlaying || isWaitingNext) return;
-    kanaBuffer = '';
-    renderKanaBuffer();
+// ── 和文単語カテゴリ: キーボードでの全角カタカナ直接入力 ────────────────────────
+// 欧文コールサインと同じく、専用のテキスト入力欄(#kana-input)にキーボードで直接入力する。
+// 濁点・半濁点付きの文字(ガ・パ等)も含め、普通にキーボードでカタカナ入力すればよく、
+// このコード側では濁点・半濁点を特別扱いしない（IMEが確定させた文字列をそのまま使う）。
+// filterKatakana(): カタカナ(ー含む)以外の文字を除去する。IME変換中(isComposing)は一切
+// 触らず、変換が確定した後の値だけをフィルタする。これにより、スペースキーや変換候補選択で
+// 誤って漢字・ひらがな・記号などに変換されてしまっても、確定した瞬間に自動で弾かれる
+// （＝スペースキーや変換ボタンでの変換を実質的に無効化する）。
+function filterKatakana(str) {
+    return str.replace(/[^\u30A1-\u30FA\u30FC\u30F3]/g, '');
 }
 // 和文単語カテゴリの解答確定（テキスト入力のsubmitRxInput()に相当）
 function submitKanaInput() {
     if (!isPlaying || isWaitingNext) return;
     const kanaDisplayFrame = document.getElementById('kana-input-display');
     if (kanaDisplayFrame) { kanaDisplayFrame.classList.remove('flash-correct', 'flash-error'); void kanaDisplayFrame.offsetWidth; }
-    const inputMatches = (kanaBuffer === currentWord) && currentWord !== '';
+    const finalInput = filterKatakana(kanaInput.value);
+    const inputMatches = (finalInput === currentWord) && currentWord !== '';
     if (inputMatches) {
-        kanaBuffer = '';
-        renderKanaBuffer();
+        kanaInput.value = '';
         score += currentWord.length;
         document.getElementById('score').innerText = score;
         isWaitingNext = true;
@@ -412,6 +358,7 @@ function submitKanaInput() {
             isWaitingNext = false;
             document.getElementById('status-msg').innerText = t('listening');
             nextWord();
+            setTimeout(() => { if (isPlaying) kanaInput.focus(); }, 80);
         }, 500);
     } else {
         if (kanaDisplayFrame) kanaDisplayFrame.classList.add('flash-error');
@@ -421,9 +368,38 @@ function submitKanaInput() {
             document.getElementById('status-msg').innerText = '✗ MISS';
             killCurrentAudio();
             setTimeout(() => endGame(), 350);
+            return;
         }
+        setTimeout(() => { if (isPlaying) kanaInput.focus(); }, 50);
     }
 }
+kanaInput.addEventListener('input', (e) => {
+    if (e.isComposing) return; // IME変換中はフィルタしない(変換候補の表示を妨げないため)
+    if (!isPlaying || isWaitingNext) return;
+    const raw = kanaInput.value;
+    if (raw.includes('\n') || raw.includes('\r')) {
+        kanaInput.value = filterKatakana(raw.replace(/[\n\r]/g, ''));
+        submitKanaInput();
+        return;
+    }
+    const filtered = filterKatakana(raw);
+    if (filtered !== raw) {
+        const pos = kanaInput.selectionStart;
+        const removedBefore = raw.slice(0, pos).length - filterKatakana(raw.slice(0, pos)).length;
+        kanaInput.value = filtered;
+        const newPos = Math.max(0, pos - removedBefore);
+        kanaInput.setSelectionRange(newPos, newPos);
+    }
+});
+kanaInput.addEventListener('compositionend', () => {
+    // IME変換が確定した直後にもフィルタをかける（変換ボタンで漢字等に変換されても弾く）
+    if (!isPlaying || isWaitingNext) return;
+    const filtered = filterKatakana(kanaInput.value);
+    if (filtered !== kanaInput.value) kanaInput.value = filtered;
+});
+kanaInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submitKanaInput(); }
+});
 
 // ── Audio unlock + prepare ─────────────────────────────────────────────────────
 function unlockAndPrepare() {
@@ -464,9 +440,8 @@ function unlockAndPrepare() {
     document.body.classList.add('game-active');
     document.getElementById('game-start-overlay').classList.remove('hidden');
     if (wordCategory === 'WABUN') {
-        buildKanaGrid();
-        kanaBuffer = '';
-        renderKanaBuffer();
+        kanaInput.value = '';
+        kanaInput.focus();
     } else {
         mobileInput.focus();
     }
@@ -822,8 +797,7 @@ function nextWord() {
         currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
         nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
     }
-    kanaBuffer = '';
-    renderKanaBuffer();
+    if (wordCategory === 'WABUN') kanaInput.value = '';
     playMorseLoop();
 }
 
@@ -978,14 +952,14 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
-        // ロビー画面: 単語種別タブの切り替え。K=欧文コールサイン、W=和文単語
-        // （Cキーは既に音声チェックのトグルに使用済みのため、送信モードと違いコールサインには
-        // 別の文字(K)を割り当てている。受信モードはMorse Board非対応のため通常のキー入力のみ）
+        // ロビー画面: 単語種別タブの切り替え。E=欧文コールサイン、J=和文単語
+        // （Cキーは既に音声チェックのトグルに使用済みのため、送信モードと共通のE/Jキーを使う。
+        // 受信モードはMorse Board非対応のため通常のキー入力のみ）
         if (!typing) {
             const wcKey = e.key.toUpperCase();
-            if (wcKey === 'K' || wcKey === 'W') {
+            if (wcKey === 'E' || wcKey === 'J') {
                 e.preventDefault();
-                selectWordCategory({ K: 'CALLSIGN', W: 'WABUN' }[wcKey]);
+                selectWordCategory({ E: 'CALLSIGN', J: 'WABUN' }[wcKey]);
                 return;
             }
             // ロビー画面: Oキーで一発勝負（ミスで即終了）トグルをON/OFF切り替える

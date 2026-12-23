@@ -399,14 +399,14 @@ document.addEventListener('keydown', (e) => {
             startFreeMode();
             return;
         }
-        // ロビー画面: 単語種別タブの切り替え。C=欧文コールサイン、G=欧文単語、W=和文単語
+        // ロビー画面: 単語種別タブの切り替え。E=欧文コールサイン、W=欧文単語、J=和文単語
         // （いずれもMorse Boardで対応する符号を打鍵した場合も同じキー入力として届く。
-        // ランキング画面のG/C（お遊びモード削除に伴い廃止済み）と同じ1文字=1カテゴリの考え方を踏襲）。
+        // ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing && !_capturingFor) {
             const key = e.key.toUpperCase();
-            if (key === 'C' || key === 'G' || key === 'W') {
+            if (key === 'E' || key === 'W' || key === 'J') {
                 e.preventDefault();
-                selectWordCategory({ C: 'CALLSIGN', G: 'GENERAL', W: 'WABUN' }[key]);
+                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL', J: 'WABUN' }[key]);
                 return;
             }
             // ロビー画面: Oキー（Morse BoardでOを打鍵した場合も同じキー入力として届く）で

@@ -466,54 +466,32 @@
         }
         .mode-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
         .mode-tabs-label { font-size: 0.64rem; color: var(--text-secondary); letter-spacing: 2px; margin: 0 0 6px; opacity: 0.85; text-align: left; }
-        /* ═══ 和文単語カテゴリ用カナ入力UI ═══ */
+        /* ═══ 和文単語カテゴリ用カナ入力UI（#input-displayと同じ見た目のテキスト入力欄） ═══ */
         #kana-input-display {
-            font-size: 2rem;
+            font-size: 2.2rem;
             letter-spacing: 5px;
-            min-height: 3.6rem;
+            min-height: 7rem;
             border: 1px solid var(--border);
             border-top: 2px solid var(--primary);
-            padding: 10px 12px;
+            padding: 16px 12px;
             background: var(--bg);
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--primary);
             border-radius: 10px;
-            margin-bottom: 10px;
         }
-        #kana-grid {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 5px;
-            margin-bottom: 8px;
-        }
-        .kana-btn {
-            padding: 8px 2px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            color: var(--text);
+        #kana-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: inherit;
             font-family: inherit;
-            font-size: 1rem;
-            cursor: pointer;
-            border-radius: 4px;
-            transition: all 0.15s;
+            font-size: inherit;
+            letter-spacing: inherit;
+            text-align: center;
         }
-        .kana-btn:hover { border-color: var(--primary-dim); color: var(--primary-dim); }
-        .kana-btn:active { transform: scale(0.95); background: rgba(0,192,96,0.12); }
-        .kana-modifier-row { display: flex; gap: 6px; margin-bottom: 10px; }
-        .kana-modifier-row button {
-            flex: 1;
-            padding: 8px 2px;
-            background: var(--panel);
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
-            font-family: inherit;
-            font-size: 0.85rem;
-            cursor: pointer;
-            border-radius: 4px;
-        }
-        .kana-modifier-row button:hover { border-color: var(--primary-dim); color: var(--primary-dim); }
         .toggle-item {
             grid-column: 1 / -1;
             display: flex;
@@ -783,6 +761,12 @@
                     <input type="checkbox" id="beginner-mode-check" onchange="updateRxUrlState()">
                     <span class="toggle-switch"></span>
                 </label>
+                <label class="setting-item toggle-item" for="oneshot-mode-check">
+                    <span class="toggle-icon">⚡</span>
+                    <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
+                    <span class="toggle-switch"></span>
+                </label>
                 <div class="setting-item noise-setting-item">
                     <span class="setting-label">📻 雑音(QRN)</span>
                     <select id="noise-select" onchange="onNoiseSelectChange()" aria-label="受信雑音レベル">
@@ -794,12 +778,6 @@
                         <option value="5">レベル5</option>
                     </select>
                 </div>
-                <label class="setting-item toggle-item" for="oneshot-mode-check">
-                    <span class="toggle-icon">⚡</span>
-                    <span class="toggle-text">一発勝負（ミスで即終了）</span>
-                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
-                    <span class="toggle-switch"></span>
-                </label>
             </div>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:4px;">
                 <button class="start-key-hint" onclick="unlockAndPrepare()"><span class="start-keycap">A</span>キーでスタート</button>
@@ -846,19 +824,14 @@
             </div>
             <button id="rx-submit-btn" onclick="submitRxInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:8px;letter-spacing:2px;opacity:0.85;">▶ ENTER</button>
         </div>
-        <!-- 和文単語カテゴリ: カナボタンで解答する入力エリア（キーボードのカナ入力(IME)に
-             頼らず、クリック/タップだけで誰でも解答できるようにするための専用UI） -->
+        <!-- 和文単語カテゴリ: 欧文コールサインと同じく、キーボードで全角カタカナを直接
+             入力して解答するエリア（スペースキー・変換ボタンでの変換には頼らず、濁点・
+             半濁点を含め普通にキーボードでカタカナ入力する） -->
         <div id="rx-kana-area" class="hidden">
-            <div id="kana-input-display"><span id="kana-buffer-display"></span></div>
-            <div id="kana-grid"></div>
-            <div class="kana-modifier-row">
-                <button type="button" onclick="kanaMarkTap('dakuten')">゛濁点</button>
-                <button type="button" onclick="kanaMarkTap('handakuten')">゜半濁点</button>
-                <button type="button" onclick="kanaChoonTap()">ー長音</button>
-                <button type="button" onclick="kanaBackspace()">⌫ 戻す</button>
-                <button type="button" onclick="kanaClear()">クリア</button>
+            <div id="kana-input-display">
+                <input type="text" id="kana-input" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="send">
             </div>
-            <button id="kana-submit-btn" onclick="submitKanaInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:4px;letter-spacing:2px;opacity:0.85;">▶ 確定</button>
+            <button id="kana-submit-btn" onclick="submitKanaInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:8px;letter-spacing:2px;opacity:0.85;">▶ ENTER</button>
         </div>
         <div id="status-msg">READY...</div>
         <button class="quit-btn" onclick="quitGame()">■ QUIT (中断)</button>
