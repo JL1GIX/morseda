@@ -355,8 +355,8 @@
     </div>
 
     <div class="mode-tabs" id="wordcat-tabs" style="gap:6px; margin-top:-8px;">
-        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CALLSIGN')" style="font-size:0.75rem; padding:6px 0;">📡 欧文コールサイン</button>
-        <button class="mode-tab" id="wc-general" onclick="selectWordCat('GENERAL')" style="font-size:0.75rem; padding:6px 0;">🔤 欧文単語</button>
+        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CALLSIGN')" style="font-size:0.75rem; padding:6px 0;">📡 コールサイン</button>
+        <button class="mode-tab" id="wc-general" onclick="selectWordCat('GENERAL')" style="font-size:0.75rem; padding:6px 0;">🔤 単語</button>
     </div>
 
     <div class="mode-tabs" style="gap:6px; margin-top:-8px;">
@@ -425,10 +425,9 @@ let highlightId = null;
 let highlightFound = false;
 let highlightSearchToken = 0;
 
-// 単語種別(欧文コールサイン/欧文単語)を反映した実際のAPIバケットキー。
-// 受信モードには単語種別の選択肢が無いため、常にmodeそのまま。
+// 単語種別(コールサイン/単語)を反映した実際のAPIバケットキー。
 function apiModeKey(mode, wordcat) {
-    if (mode === 'TX' && wordcat === 'GENERAL') return 'TX_GENERAL';
+    if (wordcat === 'GENERAL') return mode + '_GENERAL';
     return mode;
 }
 
@@ -588,24 +587,20 @@ function updateUrlState() {
 function switchMode(mode) {
     currentMode = mode;
     currentPage = 1;
-    if (mode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無いため固定
+    currentWordCat = 'CALLSIGN'; // モード切替時は単語種別をコールサインにリセット
     highlightSearchToken++; // 手動でタブを切り替えたら裏の自動探索は打ち切る
     const statusEl = document.getElementById('hl-search-status');
     if (statusEl) statusEl.style.display = 'none';
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
-    const wcTabs = document.getElementById('wordcat-tabs');
-    if (wcTabs) wcTabs.style.display = (mode === 'TX') ? '' : 'none';
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, 1, currentWordCat);
 }
 
-// 単語種別タブ（欧文コールサイン/欧文単語）のクリック処理。受信モードには単語種別の
-// 選択肢自体が無い(#wordcat-tabsが非表示)ため、送信モード以外では何もしない。
+// 単語種別タブ（コールサイン/単語）のクリック処理。
 function selectWordCat(cat) {
-    if (currentMode !== 'TX') return;
     currentWordCat = cat;
     currentPage = 1;
     highlightSearchToken++;
@@ -676,11 +671,8 @@ function changePage(delta) {
     } else if (isReturning && (savedWordCat === 'CALLSIGN' || savedWordCat === 'GENERAL')) {
         currentWordCat = savedWordCat;
     }
-    if (currentMode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無い
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
-    const wcTabsInit = document.getElementById('wordcat-tabs');
-    if (wcTabsInit) wcTabsInit.style.display = (currentMode === 'TX') ? '' : 'none';
     saveRankingTabState();
     updateNavLinkHrefs();
     loadRanking(currentMode, currentMinutes, 1, currentWordCat).then(found => {
@@ -713,10 +705,10 @@ document.addEventListener('keydown', (e) => {
     } else if (k === 'T') {
         e.preventDefault();
         switchMode('TX');
-    } else if (k === 'E' && currentMode === 'TX') {
+    } else if (k === 'E') {
         e.preventDefault();
         selectWordCat('CALLSIGN');
-    } else if (k === 'W' && currentMode === 'TX') {
+    } else if (k === 'W') {
         e.preventDefault();
         selectWordCat('GENERAL');
     }

@@ -449,10 +449,9 @@ function targetDateStr() {
     return jstDateStr(target);
 }
 
-// 単語種別(欧文コールサイン/欧文単語)を反映した実際のAPIバケットキー。
-// 受信モードには単語種別の選択肢が無いため、常にmodeそのまま。
+// 単語種別(コールサイン/単語)を反映した実際のAPIバケットキー。
 function apiModeKey(mode, wordcat) {
-    if (mode === 'TX' && wordcat === 'GENERAL') return 'TX_GENERAL';
+    if (wordcat === 'GENERAL') return mode + '_GENERAL';
     return mode;
 }
 
@@ -618,11 +617,9 @@ function updateUrlState() {
 
 function switchMode(mode) {
     currentMode = mode;
-    if (mode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無いため固定
+    currentWordCat = 'CALLSIGN'; // モード切替時は単語種別をコールサインにリセット
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
-    const wcTabs = document.getElementById('wordcat-tabs');
-    if (wcTabs) wcTabs.style.display = (mode === 'TX') ? '' : 'none';
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
     updateUrlState();
@@ -630,7 +627,6 @@ function switchMode(mode) {
 }
 
 function selectWordCat(cat) {
-    if (currentMode !== 'TX') return;
     currentWordCat = cat;
     document.getElementById('wc-callsign').classList.toggle('active', cat === 'CALLSIGN');
     document.getElementById('wc-general').classList.toggle('active', cat === 'GENERAL');
@@ -689,11 +685,8 @@ function changePage(delta) {
     } else if (isReturning && (savedWordCat === 'CALLSIGN' || savedWordCat === 'GENERAL')) {
         currentWordCat = savedWordCat;
     }
-    if (currentMode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無い
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
-    const wcTabsInit = document.getElementById('wordcat-tabs');
-    if (wcTabsInit) wcTabsInit.style.display = (currentMode === 'TX') ? '' : 'none';
     updateUrlState();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 })();
@@ -723,10 +716,10 @@ document.addEventListener('keydown', (e) => {
     } else if (k === 'T') {
         e.preventDefault();
         switchMode('TX');
-    } else if (k === 'E' && currentMode === 'TX') {
+    } else if (k === 'E') {
         e.preventDefault();
         selectWordCat('CALLSIGN');
-    } else if (k === 'W' && currentMode === 'TX') {
+    } else if (k === 'W') {
         e.preventDefault();
         selectWordCat('GENERAL');
     }

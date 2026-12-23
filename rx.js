@@ -9,7 +9,7 @@ const MORSE_CODE = {
 };
 
 
-// 「身近な単語」カテゴリ（欧文単語）: お遊びモードから移植した単語リスト。
+// 「身近な単語」カテゴリ: お遊びモードから移植した単語リスト。
 const GENERAL_WORD_LIST = [
     'CAT','DOG','SUN','RUN','PEN','CAR','BUS','MAP','BOX','KEY','TEA','CUP','BAG','HAT','EGG',
     'RAIN','BIRD','FISH','MOON','STAR','TREE','BOOK','DESK','LAMP','DOOR','WALL','ROOM','GAME',
@@ -83,6 +83,10 @@ const I18N = {
     modeDescWordPart_CALLSIGN: {
         ja: 'コールサインとRSTを交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
         en: 'Copy an alternating callsign and RST report.<br>Press Enter to judge. Copy accurately.'
+    },
+    modeDescWordPart_GENERAL: {
+        ja: '単語を受信せよ。<br>Enterで判定。正確にコピーせよ。',
+        en: 'Copy the word that is sent.<br>Press Enter to judge. Copy accurately.'
     },
     setNameBtn:    { ja: '✏️ 名前を設定', en: '✏️ Set Name' },
     settingBtn:    { ja: '設定中...', en: 'Setting...' },
@@ -162,6 +166,8 @@ let beginnerMode = false;
 let oneshotMode = false;
 let gameStartTimer = null;
 const gameMode = 'RX';
+// wordCategory: 'CALLSIGN' | 'GENERAL'（送信モードと同じ単語種別の概念）
+let wordCategory = 'CALLSIGN';
 // Scope state
 let scopeRunning = false;
 const SCOPE_W = 600, SCOPE_H = 160;
@@ -219,12 +225,25 @@ function updateRxUrlState() {
     params.set('beginner', (beginnerCheck && beginnerCheck.checked) ? '1' : '0');
     if (timeSelect) params.set('time', timeSelect.value);
     if (noiseSelect) params.set('noise', noiseSelect.value);
+    params.set('wordcat', wordCategory);
     params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
 }
-// スコア提出・ランキング集計で使うバケットキー（受信モードは単語種別が無いため常にgameMode）。
+// スコア提出・ランキング集計で使う単語種別バケットキー。コールサインは従来通り
+// 'RX'のまま(過去データとの継続性を保つ)、単語モードは別バケットに分離する。
 function getScoreModeKey() {
+    if (wordCategory === 'GENERAL') return 'RX_GENERAL';
     return gameMode;
+}
+// 単語種別タブのクリック処理。
+function selectWordCategory(cat) {
+    wordCategory = cat;
+    const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcGeneralBtn  = document.getElementById('wc-general');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CALLSIGN');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'GENERAL');
+    updateRxModeDesc();
+    updateRxUrlState();
 }
 // 一発勝負(ミスで即終了)トグルの変更処理
 function setOneshotMode(checked) {
@@ -233,7 +252,7 @@ function setOneshotMode(checked) {
 }
 function updateRxModeDesc() {
     const el = document.getElementById('mode-description');
-    if (el) el.innerHTML = t('modeDescWordPart_CALLSIGN');
+    if (el) el.innerHTML = t('modeDescWordPart_' + wordCategory);
 }
 
 
@@ -620,9 +639,14 @@ function tick() {
 }
 
 function nextWord() {
-    currentWordIsCallsign = (nextType === 'CALLSIGN');
-    currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
-    nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
+    if (wordCategory === 'GENERAL') {
+        currentWordIsCallsign = false;
+        currentWord = pickWordFromBag(wordCategory, GENERAL_WORD_LIST);
+    } else {
+        currentWordIsCallsign = (nextType === 'CALLSIGN');
+        currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
+        nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
+    }
     playMorseLoop();
 }
 
@@ -642,9 +666,9 @@ function playMorse(text) {
     const units = text.split('');
     units.forEach((char, idx) => {
         // 非初心者モードでも、カットナンバー音を送出するのはRST先頭の「599」→「5NN」のみ
-        // （欧文コールサインカテゴリのみに適用。それ以外の数字・和文単語には影響しない）。
+        // （コールサインカテゴリのみに適用。単語カテゴリには影響しない）。
         let playChar = char;
-        if (!beginnerMode && !currentWordIsCallsign && idx < 3 && char === '9') {
+        if (!beginnerMode && wordCategory === 'CALLSIGN' && !currentWordIsCallsign && idx < 3 && char === '9') {
             playChar = 'N';
         }
         const code = codeTable[playChar];
@@ -678,11 +702,11 @@ function submitRxInput() {
     const finalInput = mobileInput.value.toUpperCase().replace(/[^A-Z0-9\/]/g, '');
     displayFrame.classList.remove('flash-correct', 'flash-error');
     void displayFrame.offsetWidth;
-    // 599/5NNどちらでも正解にするのは非初心者モードのみ（常に5NN音のため）。
-    // 初心者モードは常に599の音なので、5NNと入力されたら不正解とする。
-    const inputMatches = beginnerMode
-        ? (finalInput === currentWord)
-        : (normalizeRstPrefix(finalInput) === normalizeRstPrefix(currentWord));
+    // 599/5NNどちらでも正解にするのは非初心者モードのコールサインカテゴリのみ（常に5NN音のため）。
+    // 初心者モードは常に599の音なので、5NNと入力されたら不正解とする。単語カテゴリには関係ない。
+    const inputMatches = (!beginnerMode && wordCategory === 'CALLSIGN')
+        ? (normalizeRstPrefix(finalInput) === normalizeRstPrefix(currentWord))
+        : (finalInput === currentWord);
     if (inputMatches && currentWord !== '') {
         mobileInput.value = '';
         score += currentWord.length;
@@ -788,13 +812,23 @@ document.addEventListener('keydown', (e) => {
                 return;
             }
         }
+        // ロビー画面: 単語種別タブの切り替え。E=コールサイン、W=単語
+        // （ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
+        if (!typing) {
+            const catKey = e.key.toUpperCase();
+            if (catKey === 'E' || catKey === 'W') {
+                e.preventDefault();
+                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL' }[catKey]);
+                return;
+            }
+        }
         // シークレットショートカット: Sキーで、現在選択中の制限時間タブの状態を保ったまま
         // 受信モードのランキング画面へ。使い方ページのショートカット一覧にのみ記載し、UI上には明示しない。
         if (!typing && e.key.toUpperCase() === 'S') {
             e.preventDefault();
             const minutes = Math.round(parseInt(document.getElementById('time-select').value) / 60);
             const base = (LANG === 'en') ? '/ranking-en.html' : '/ranking.html';
-            location.href = `${base}?mode=RX&time=${minutes}`;
+            location.href = `${base}?mode=RX&wordcat=${wordCategory}&time=${minutes}`;
             return;
         }
         // ロビー画面: Escキーでモールス打のトップ画面へ（制御キーなので入力中でも有効）
@@ -829,7 +863,7 @@ document.addEventListener('keydown', (e) => {
             const minutes = Math.round(initialSeconds / 60);
             const hl = _registeredId ? `&hl=${encodeURIComponent(_registeredId)}` : '';
             const base = (LANG === 'en') ? '/ranking-en.html' : '/ranking.html';
-            location.href = `${base}?mode=${gameMode}&time=${minutes}${hl}`;
+            location.href = `${base}?mode=${gameMode}&wordcat=${wordCategory}&time=${minutes}${hl}`;
             return;
         }
         if (e.code === 'Escape') {
@@ -1152,7 +1186,7 @@ async function autoRegister(retryCount = 0) {
     } catch (e) {}
     // hl: 今プレイして登録したスコアのID。ランキングページ側でこのIDの行を光らせて
     // 自分の順位がすぐわかるようにする。
-    const rankHref = (LANG === 'en' ? '/ranking-en.html' : '/ranking.html') + `?mode=${gameMode}&time=${minutes}&hl=${encodeURIComponent(_registeredId)}`;
+    const rankHref = (LANG === 'en' ? '/ranking-en.html' : '/ranking.html') + `?mode=${gameMode}&wordcat=${wordCategory}&time=${minutes}&hl=${encodeURIComponent(_registeredId)}`;
     regResult.innerHTML =
         `<span style="color:var(--success);">${t('regDone')}</span>　${t('topPct', pct)}　` +
         `<a href="${rankHref}" style="color:var(--primary); text-decoration:none; border:1px solid var(--border); padding:4px 14px; font-size:0.75rem; letter-spacing:1px; border-radius:2px;">${t('rankingLink')}</a>`;
@@ -1213,6 +1247,13 @@ async function setNickname() {
     // 一発勝負(ミスで即終了)トグルの復元
     const oneshotCheck = document.getElementById('oneshot-mode-check');
     if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }
+    // 単語種別タブの復元
+    const wordcatParam = params.get('wordcat');
+    if (['CALLSIGN', 'GENERAL'].includes(wordcatParam)) wordCategory = wordcatParam;
+    const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcGeneralBtn  = document.getElementById('wc-general');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'GENERAL');
     syncTimeTabs();
 })();
 

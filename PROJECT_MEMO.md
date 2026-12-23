@@ -1850,4 +1850,64 @@ Playwrightで`tx-en.html`/`rx-en.html`を開き、J/W/Eキーでの単語種別�
 
 ---
 
-_最終更新: 2026-12-23（58章: how-to-use.html/-en.htmlを和文廃止後の最終仕様に更新。今回の一連のフィードバック対応（52〜58章）が全て完了）_
+## 59. 受信モードへの単語モード実装・「欧文」表記の整理・モールス符号表の語呂合わせ追加 (2026-12-23)
+
+熊谷さんより3件の指示があった。(1) 和文モード廃止（56章）以降、送信モードにしか「和文」と対比する選択肢が無いため、送信モードの単語種別名に残っていた「欧文」という接頭辞はもう不要なので外す、(2) 受信モードにも送信モードと同様のコールサイン/単語の単語モードを実装する、(3) モールス符号表のアルファベット26文字全てに語呂合わせを追加する。3件とも実装・確認を完了した。
+
+### 59-1. 受信モードへの単語モード実装
+
+送信モード（tx.js/tx.html）の既存のCALLSIGN/GENERAL単語種別アーキテクチャを、そのまま受信モードにも展開した。
+
+**rx.js**
+- `wordCategory`状態変数を追加（初期値`'CALLSIGN'`）。
+- `getScoreModeKey()`を`wordCategory === 'GENERAL'`なら`'RX_GENERAL'`、それ以外は従来通り`gameMode`（`'RX'`）を返すよう分岐化。送信モードの`TX_GENERAL`と対になる新バケット。
+- `selectWordCategory(cat)`を新設（tx.jsの同名関数と同じパターン：タブのactiveクラス切り替え、`updateRxModeDesc()`・`updateRxUrlState()`呼び出し）。
+- `updateRxModeDesc()`を、ハードコードされていたCALLSIGN固定の説明文から`t('modeDescWordPart_' + wordCategory)`参照に変更。新規I18Nキー`modeDescWordPart_GENERAL`を追加。
+- `updateRxUrlState()`に`wordcat`パラメータの永続化を追加。
+- `nextWord()`を`wordCategory`で分岐：GENERALモードでは`pickWordFromBag('GENERAL', GENERAL_WORD_LIST)`で単語を抽選（`GENERAL_WORD_LIST`・`pickWordFromBag`は和文廃止前から残っていた未使用コードを再利用）、CALLSIGNモードは従来通りコールサイン/RST交互出題。
+- バグ修正（実装中に発見）：`playMorse()`のRSTカットナンバー（9→N）置換ロジックは`!currentWordIsCallsign`のみで判定していたが、GENERALモードの単語も`currentWordIsCallsign = false`になるため、英単語にまでRST専用の置換が誤って適用されるおそれがあった。`wordCategory === 'CALLSIGN'`の明示的な条件を追加して防止。同様に`submitRxInput()`の599/5NN許容ロジックもCALLSIGNモード限定にスコープを絞った。
+- バグ修正（実装中に発見）：ランキング遷移用の3箇所のURL構築（ロビー画面のSキーショートカット、リザルト画面のSキーショートカット、`autoRegister()`の`rankHref`）に、送信モードでは付与されている`&wordcat=${wordCategory}`パラメータが無かったため追加（ランキング側の`apiModeKey(mode, wordcat)`集計が正しく機能するために必須）。
+- 初期化IIFEに、URLクエリからの`wordcat`復元処理を追加。
+
+**rx.html / rx-en.html**
+- `#start-screen`の先頭（`#mode-settings`より前）に、単語種別タブ`#wordcat-tabs`（「📡 コールサイン」「🔤 単語」）を追加。`#mode-settings`内ではなく外に配置したのは、`#audio-check-item`（`position:absolute;top:0;right:0`）との視覚的な重なりを避けるため。CSS自体は和文廃止前の送信モード用タブが`.mode-tabs`/`.mode-tab`として残っていたものをそのまま再利用（新規CSS追加は無し）。
+
+**ranking.html / ranking-en.html / ranking-today.html / ranking-today-en.html**
+- 57章で「送信モード選択時のみ表示」としていた`#wordcat-tabs`の制限を撤廃し、受信モードでも表示・操作可能に変更。
+- `apiModeKey(mode, wordcat)`を`if (mode === 'TX' && wordcat === 'GENERAL') return 'TX_GENERAL';`から`if (wordcat === 'GENERAL') return mode + '_GENERAL';`に一般化（`RX_GENERAL`も自動的にカバー）。
+- `switchMode(mode)`・初期化IIFE：`if (mode === 'RX') currentWordCat = 'CALLSIGN';`という受信モード専用の強制リセットを、モード切替時は常にCALLSIGNにリセットする（送信/受信共通）形に変更。`#wordcat-tabs`の`display: none`切り替え処理（送信モードのみ表示）も削除し、常時表示に変更。
+- `selectWordCat(cat)`の`if (currentMode !== 'TX') return;`早期リターンガードを削除。
+- キーボードショートカットのE/Wから`&& currentMode === 'TX'`条件を削除（受信モード選択時にも動作するように）。
+
+### 59-2. 「欧文」表記の削除・簡略化
+
+和文モードとの対比が無くなった今、「欧文コールサイン」「欧文単語」という表記はもう不要なため、全て「コールサイン」「単語」に簡略化した（英語版ページは元から"Callsign"/"General Words"で「English」等の接頭辞が無かったため変更不要）。
+
+- `tx.html`：ボタンラベル「📡 欧文コールサイン」→「📡 コールサイン」、「🔤 欧文単語」→「🔤 単語」。
+- `ranking.html`/`ranking-today.html`：同様にボタンラベルを簡略化（59-1のタブ表示化と同時に対応）。
+- `tx.js`/`rx.js`：I18Nの`modeDescWordPart_GENERAL`テキストやコード中のコメント（計10箇所超）から「欧文」表記を除去。
+- `how-to-use.html`：「欧文」を含む7箇所を書き換え。特に受信モードの「単語種別・一発勝負」節は、59-1の受信モード単語機能に合わせて新規に書き起こし（送信モードの同節と対になる構成）。ランキング節・キーボードショートカット表も、受信モードにも単語種別サブタブが存在する前提に更新。
+- `how-to-use-en.html`：対応する5箇所の英文も同様に更新（"Receive Mode has no word-category tabs..."という、今回のRX単語モード実装でそぐわなくなった記述を書き換え）。
+
+リポジトリ全体を`grep -rn "欧文"`で検索し、残存が無いことを確認済み。
+
+### 59-3. モールス符号表（アルファベット）の語呂合わせ追加
+
+`morse-table.html`のアルファベット26文字すべてに、語呂合わせ（覚え方）を追加した。和文モールスのJARL公式語呂合わせのような単一の公式典拠が欧文26文字には存在しないため、独自に考案したものを「覚え方の一例」として明記した上で掲載（公式なものと誤認されないよう配慮）。
+
+- 手法：各文字のモールス符号の記号数（点・線の合計）と、かな文字のモーラ数が一致する実在の日本語単語を選び、各モーラを符号の点（短く発音）・線（伸ばして発音）に対応させてマーキング。符号表で既に使われている点・線のアイコン（小さい丸＝点、小さい棒＝線）を流用し、各かな文字の下に表示。
+- 26文字全てを実際のモールス符号と照合して確認（例：A=.-→「あさ」、S=...→「さかな」、Z=--..→「ぞうさん」等）。
+- バグ修正：小さいかな（ゃゅょ等の拗音）を`Array.from()`でそのまま分割すると1モーラが2文字に分かれてしまい（例：J=「じゃがいも」の「じゃ」が「じ」「ゃ」に分裂）、符号とのズレが発生する問題を発見。`splitToMora()`関数を新設し、拗音を直前の文字と結合してから符号配列にマッピングするよう修正。
+- `morse-table-en.html`は対象外（日本語の語呂合わせは英語話者向けには意味が無く、今回の指示も「アルファベット全部」＝日本語版への要望だったため）。
+
+### 確認
+
+- rx.js：`node --check`で構文確認。Playwrightで単語種別タブのクリック・`getScoreModeKey()`が`'RX_GENERAL'`を返すこと・`pickWordFromBag`による単語抽選・CALLSIGN/GENERAL双方の判定ロジック（RST正規化・599許容がCALLSIGNのみに適用されること）を個別に確認。コンソール/ページエラーはゼロ。
+- rx.html/rx-en.html：div/button/labelタグのバランス確認、Playwrightで単語種別タブ切り替え時に`#mode-description`が正しく更新されること、`#audio-check-item`との重なりが無いことを画面キャプチャで確認。
+- ranking.html：Playwrightで受信モード選択時に`#wordcat-tabs`が表示され、「単語」タブ選択で`apiModeKey('RX','GENERAL')`が`'RX_GENERAL'`を返すことを確認（実APIへの通信はサンドボックス環境の制約で行えなかったため、クライアント側のロジックのみ確認）。
+- リポジトリ全体の`grep -rn "欧文"`で0件を確認。
+- morse-table.html：div/h2タグのバランス確認、`node -e`で`<script>`ブロックの構文確認、Playwrightで26文字全ての語呂合わせ表示を画面キャプチャし、各文字の点・線パターンが実際のモールス符号と一致することを目視確認（拗音バグ修正前後の2回撮影して差分を確認）。
+
+---
+
+_最終更新: 2026-12-23（59章: 受信モードへの単語モード実装、「欧文」表記の整理、モールス符号表の語呂合わせ追加）_

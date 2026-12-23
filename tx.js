@@ -12,7 +12,7 @@ const MORSE_REVERSE = {};
 Object.entries(MORSE_CODE).forEach(([ch, code]) => { MORSE_REVERSE[code] = ch; });
 
 
-// 「身近な単語」カテゴリ（欧文単語）: お遊びモードから移植した単語リスト。
+// 「身近な単語」カテゴリ: お遊びモードから移植した単語リスト。
 const GENERAL_WORD_LIST = [
     'CAT','DOG','SUN','RUN','PEN','CAR','BUS','MAP','BOX','KEY','TEA','CUP','BAG','HAT','EGG',
     'RAIN','BIRD','FISH','MOON','STAR','TREE','BOOK','DESK','LAMP','DOOR','WALL','ROOM','GAME',
@@ -81,7 +81,7 @@ const I18N = {
     startHintMorseBoard: { ja: '（・　ー）打鍵でスタート', en: 'Key (・ ー) to start' },
     startHintKey:        { ja: 'キーでスタート', en: 'Press a key to start' },
     modeDescWordPart_CALLSIGN: { ja: 'コールサインとRSTが表示される。', en: 'A callsign and RST report are shown.' },
-    modeDescWordPart_GENERAL:   { ja: '単語(欧文)が表示される。', en: 'An English word is shown.' },
+    modeDescWordPart_GENERAL:   { ja: '単語が表示される。', en: 'An English word is shown.' },
     modeDescMorseBoard: (wordPart) => ({
         ja: `${wordPart}<br>Morse BoardをPCに接続し、表示された文字をパドルで入力。<br>キーボードとして入力された文字を、そのまま解答として判定します。`,
         en: `${wordPart}<br>Connect a Morse Board to your PC and key the displayed characters on the paddle.<br>Characters received as keyboard input are judged directly as your answer.`
@@ -161,7 +161,7 @@ function selectTimeTab(btn, onChangeFnName) {
     if (hidden) hidden.value = btn.dataset.value;
     if (typeof window[onChangeFnName] === 'function') window[onChangeFnName]();
 }
-// 単語種別タブ（欧文コールサイン/欧文単語/和文単語）のクリック処理。
+// 単語種別タブ（コールサイン/単語）のクリック処理。
 // ページによっては一部のボタン(例: 受信モードにはwc-generalが無い)が存在しないため、
 // 各ボタンの有無はgetElementByIdのnullチェックで吸収している。
 function selectWordCategory(cat) {
@@ -173,8 +173,8 @@ function selectWordCategory(cat) {
     updateTxModeDesc();
     updateTxUrlState();
 }
-// スコア提出・ランキング集計で使う単語種別バケットキー。欧文コールサインは従来通り
-// 'TX'のまま(過去データとの継続性を保つ)、欧文単語・和文単語は別バケットに分離する。
+// スコア提出・ランキング集計で使う単語種別バケットキー。コールサインは従来通り
+// 'TX'のまま(過去データとの継続性を保つ)、単語は別バケットに分離する。
 function getScoreModeKey() {
     if (wordCategory === 'GENERAL') return 'TX_GENERAL';
     return 'TX';
@@ -219,14 +219,14 @@ let gameMode = 'TX'; // 'TX' | 'FREE'
 // TX mode state
 let txWord = [], txCharIndex = 0, txMorseInput = '';
 // txGroups: txWordの各表示文字を実際に打鍵・判定する「符号群」に展開した配列。
-// 欧文コールサイン・欧文単語では1文字=1群(txGroups === txWord相当)だが、和文単語の
+// コールサイン・単語では1文字=1群(txGroups === txWord相当)だが、和文単語の
 // 濁音・半濁音(例: ガ)だけは[基本カナ, '゛'または'゜']の2群に展開される
 // (詳細はwabunCharToGroups()・PROJECT_MEMO参照)。txGroupOwnerは各群が
 // txWordの何文字目に属するかを示す(表示のハイライト・スコア加算に使用)。
 let txGroups = [], txGroupOwner = [], txGroupIndex = 0;
 let nextTxType = 'CALLSIGN';
 let txWordIsCallsign = true; // 現在のtxWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
-// wordCategory: 'CALLSIGN'(欧文コールサイン) | 'GENERAL'(欧文単語)
+// wordCategory: 'CALLSIGN'(コールサイン) | 'GENERAL'(単語)
 let wordCategory = 'CALLSIGN';
 // oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
 let oneshotMode = false;
@@ -333,7 +333,7 @@ document.addEventListener('keydown', (e) => {
             startFreeMode();
             return;
         }
-        // ロビー画面: 単語種別タブの切り替え。E=欧文コールサイン、W=欧文単語
+        // ロビー画面: 単語種別タブの切り替え。E=コールサイン、W=単語
         // （いずれもMorse Boardで対応する符号を打鍵した場合も同じキー入力として届く。
         // ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing && !_capturingFor) {
@@ -1035,8 +1035,8 @@ function evaluateTxChar(decoded, comboGroups) {
     // (お題表示の枠)に対して行う。#tx-areaは枠を持たないラッパーdivのため、
     // 従来はここに点滅クラスを付けても見た目上何も起きていなかった。
     const txArea   = document.getElementById('tx-word-display');
-    // カットナンバー・RST「NN」の599入力特例は、欧文コールサインカテゴリのRST部分のみに適用する
-    // （欧文単語・和文単語カテゴリではtxWordIsCallsignは常にfalseだが、これらの特例は対象外）。
+    // カットナンバー・RST「NN」の599入力特例は、コールサインカテゴリのRST部分のみに適用する
+    // （単語・和文単語カテゴリではtxWordIsCallsignは常にfalseだが、これらの特例は対象外）。
     const isRstContext = (wordCategory === 'CALLSIGN' && !txWordIsCallsign);
     // コールサインの1・0は本来の符号のみ正解（カットナンバー不可）。
     // コンテストナンバーの1・0は本来の符号に加え、カットナンバー（1→A、0→O/T）も正解とする。
@@ -1608,7 +1608,7 @@ async function setNickname() {
     const timeParam = params.get('time');
     if (timeSelect && ['60', '180', '300'].includes(timeParam)) timeSelect.value = timeParam;
     syncTimeTabs();
-    // 単語種別タブ（欧文コールサイン/欧文単語/和文単語）の復元。
+    // 単語種別タブ（コールサイン/単語）の復元。
     // selectWordCategory()を呼ばず直接state+表示を同期するのは、他のチェックボックス
     // (beginner/morseboard)と同じく、この時点ではまだ呼び出す必要の無い副作用
     // (updateTxModeDesc/updateTxUrlState)を避けるため（updateTxModeDesc()はこの

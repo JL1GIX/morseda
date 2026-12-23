@@ -688,6 +688,12 @@
 
     <!-- ═══ START SCREEN ═══ -->
     <div id="start-screen">
+        <!-- 単語種別タブ -->
+        <div class="mode-tabs-label">▸ 単語種別</div>
+        <div class="mode-tabs" id="wordcat-tabs">
+            <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 コールサイン</button>
+            <button class="mode-tab" id="wc-general" onclick="selectWordCategory('GENERAL')">🔤 単語</button>
+        </div>
         <div id="mode-settings" style="position:relative;">
             <!-- 音声チェック：右上 -->
             <label id="audio-check-item" class="toggle-item" for="audio-check" style="display:flex;position:absolute;top:0;right:0;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);letter-spacing:1px;cursor:pointer;">
