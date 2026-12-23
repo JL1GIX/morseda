@@ -1103,14 +1103,33 @@ function playSidetone(isDash) {
 function decodeTxChar() {
     txCharTimer = null;
     const reverseTable = (wordCategory === 'WABUN') ? WABUN_MORSE_REVERSE : MORSE_REVERSE;
-    const decoded  = reverseTable[txMorseInput] || null;
+    let decoded = reverseTable[txMorseInput] || null;
+    // 和文単語の濁音・半濁音(基本カナ+濁点/半濁点の2群)は、本来は間に通常の文字間隔を
+    // 置いて2つの符号群として打つ仕様だが、間隔を置かずに連続して打ってしまっても
+    // 正解として受理できるようにする(詳細はこのパッチのコメント・PROJECT_MEMO参照)。
+    // 単独では一致しなかった符号列が、現在の群+次の群(同じ表示文字に属する場合のみ)の
+    // 符号を連結したものとちょうど一致する場合は、2群分まとめて正解したものとして扱う。
+    let comboGroups = 1;
+    if (!decoded && wordCategory === 'WABUN') {
+        const curGroup  = txGroups[txGroupIndex];
+        const nextOwner = txGroupOwner[txGroupIndex + 1];
+        const sameChar  = (nextOwner !== undefined) && (nextOwner === txGroupOwner[txGroupIndex]);
+        if (sameChar) {
+            const combinedCode = (WABUN_MORSE_CODE[curGroup] || '') + (WABUN_MORSE_CODE[txGroups[txGroupIndex + 1]] || '');
+            if (combinedCode && txMorseInput === combinedCode) {
+                decoded = curGroup;
+                comboGroups = 2;
+            }
+        }
+    }
     txMorseInput = '';
     renderTxInput();
     lastSentSym = null;
-    evaluateTxChar(decoded);
+    evaluateTxChar(decoded, comboGroups);
 }
 
-function evaluateTxChar(decoded) {
+function evaluateTxChar(decoded, comboGroups) {
+    comboGroups = comboGroups || 1;
     const expected = txGroups[txGroupIndex];
     // 枠の点滅(.flash-error/.flash-correct)は、実際に境界線が見える#tx-word-display
     // (お題表示の枠)に対して行う。#tx-areaは枠を持たないラッパーdivのため、
@@ -1140,14 +1159,20 @@ function evaluateTxChar(decoded) {
         // 1群目(基本カナ)だけ正解しても、まだ同じ表示文字(txWord[prevOwner])の続きが
         // 残っているため、スコア加算・次の表示文字への進行はせずそのまま待つ。
         const prevOwner = txGroupOwner[txGroupIndex];
-        txGroupIndex++;
+        txGroupIndex += comboGroups;
         const reachedEnd = txGroupIndex >= txGroups.length;
         const sameCharContinues = !reachedEnd && (txGroupOwner[txGroupIndex] === prevOwner);
         txArea.classList.remove('flash-error');
         txArea.classList.add('flash-correct');
         setTimeout(() => txArea.classList.remove('flash-correct'), 400);
         document.getElementById('status-msg').innerText = `✓ ${expected}`;
-        if (sameCharContinues) return;
+        if (sameCharContinues) {
+            // 濁音・半濁音の1群目だけ正解した状態。初心者モードのヒントを、残っている
+            // 2群目(濁点/半濁点)の符号に更新する(更新しないと、1群目の符号のまま
+            // 表示され続けてしまい、2群目の打鍵が必要なことにユーザーが気づけない)。
+            if (beginnerMode) updateTxBeginnerDisplay();
+            return;
+        }
         txCharIndex = prevOwner + 1;
         score++;
         document.getElementById('score').innerText = score;
