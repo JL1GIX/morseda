@@ -1771,6 +1771,42 @@ Playwrightで`tx-en.html`/`rx-en.html`を開き、J/W/Eキーでの単語種別�
 
 次回再開時は、上記「残っている作業」の1から順に進める。
 
+## 56. 和文モールスモードの廃止 (2026-12-23)
+
+熊谷さんより「和文のゲームモード案はやっぱりなしにしたい。ただ現状の作業ゴール（UI/UX）はすごく良い感じなので、和文対応の部分だけを取り除いてほしい」との方針転換の指示があった。これを受け、47〜55章で実装してきた和文モールス機能（コード表・単語リスト・送信モードの和文単語カテゴリ・受信モードの和文単語カテゴリとキーボードかな入力・関連するランキングバケット・SNSシェア文言の「（和文）」表記）を一式撤去した。一方、和文機能と無関係な改善（QRN/一発勝負の表示順入れ替え、一発勝負トグル自体、送信モードのE/Wショートカット、英語版ページのUI欠落修正など）はそのまま維持している。
+
+### 対象ファイルと変更内容
+
+**tx.js**
+- `WABUN_BASE_CODE`以下の和文モールス符号表一式（`WABUN_DAKUTEN_CODE`・`WABUN_HANDAKUTEN_CODE`・`WABUN_DAKUTEN_MAP`・`WABUN_HANDAKUTEN_MAP`・`WABUN_MORSE_CODE`・`WABUN_MORSE_REVERSE`・`wabunCharToGroups()`）と`WABUN_WORD_LIST`を削除。
+- `selectWordCategory()`・`getScoreModeKey()`・`updateTxBeginnerDisplay()`・`handleMorseBoardKey()`・`decodeTxChar()`・`nextTxWord()`・`getShareText()`・URL復元処理から、WABUN分岐をすべて削除。`decodeTxChar()`の濁音・半濁音2符号群コンボ救済ロジック（53章で追加したバグ修正）もWABUN専用だったため、まとめて削除した（CALLSIGN/GENERALには影響しない変更だったため、削除しても安全）。
+- ショートカットキーをE(欧文コールサイン)/W(欧文単語)の2つに戻す（Jキーは何も起きなくなる）。
+- 単語種別タブは「📡 欧文コールサイン」「🔤 欧文単語」の2タブに戻る（`tx.html`/`tx-en.html`から「ア 和文単語」ボタンを削除）。
+
+**rx.js**
+- 同じく和文モールス符号表一式・`WABUN_WORD_LIST`を削除。
+- 受信モードには単語種別の選択肢が「欧文コールサイン」のみになるため、`wordCategory`変数・`selectWordCategory()`関数・単語種別タブ自体（`#wordcat-tabs`）を撤去し、47章以前の「単語種別タブが存在しない」構成に戻した。E/Jショートカット（単語種別切り替え用）も削除（Cキーは引き続き音声チェックのトグル）。
+- 和文単語カテゴリ用のキーボードかな入力欄（`#rx-kana-area`・`#kana-input`・`filterKatakana()`・`submitKanaInput()`等、73章で実装したもの）を丸ごと削除。
+- `getScoreModeKey()`は単純に`gameMode`（常に`'RX'`）を返すだけに簡略化。ランキング遷移リンクの`&wordcat=`パラメータも削除。
+- QRN/一発勝負の表示順入れ替え（70章）・一発勝負トグル自体はそのまま維持。
+
+**tx.html / tx-en.html**
+- 「ア 和文単語」/「ア Wabun Words」タブボタンのみを削除。CALLSIGN/GENERALタブ・一発勝負トグルはそのまま。
+
+**rx.html / rx-en.html**
+- `#wordcat-tabs`（単語種別タブ）全体、`#rx-kana-area`（かな入力欄）、対応するCSS（`#kana-input-display`/`#kana-input`）を削除。音声チェック・モード説明・一発勝負トグル・QRN設定など他のUIはそのまま維持。
+
+### 確認
+
+パッチ適用後にtx.js/rx.jsを`node --check`で構文確認、tx.html/tx-en.html/rx.html/rx-en.htmlをdiv/button/labelタグのバランスで確認（いずれも一致）。Playwrightで以下を確認し、コンソール/ページエラーはゼロだった。
+- tx.html: `#wc-wabun`が存在しないこと、E/Wキーでのタブ切り替えは引き続き動作しJキーは無反応になったこと、`getScoreModeKey()`がCALLSIGN→`'TX'`/GENERAL→`'TX_GENERAL'`を返すこと
+- tx.html: CALLSIGN・GENERAL双方で、実際のタイミングを模したキー入力（点・線の押下/離し）により単語を正しく打鍵でき、スコアが加算されること（回帰確認）
+- rx.html: `#wc-wabun`・`#wc-callsign`・`#wordcat-tabs`・`#rx-kana-area`・`#kana-input`がすべて存在しないこと、一発勝負トグルがQRN設定より上に表示されること、E/Jキーを押してもエラーにならないこと
+- rx.html: 実際にゲームを開始し、コールサイン/RSTの正しい解答でスコアが加算されること（回帰確認）
+- tx-en.html/rx-en.html: 日本語版と同様にWABUN関連の要素が存在せず、コンソールエラーが出ないこと
+
+途中で一度、rx.html/rx-en.htmlを書き換えるPythonスクリプトの正規表現が広い範囲に一致してしまい、単語種別タブ以外の設定項目（音声チェック・一発勝負・QRN・受信入力欄など）まで誤って削除してしまう事故があった。`git diff --stat`で289行もの削除になっていることに気づき、`git checkout -- rx.html rx-en.html`で復元した上で、正規表現ではなく変更箇所をそのまま書き出した文字列の完全一致置換に書き直して再適用した（diffが想定通り40行前後の削除に収まることを確認）。
+
 ---
 
-_最終更新: 2026-12-23（途中経過チェックポイント。52〜54章の対応が完了、作業を一時中断。残作業: ランキング画面への単語種別タブ追加/符号表への和文追加/how-to-use更新。詳細は55章）_
+_最終更新: 2026-12-23（56章: 和文モールスモードを全廃止。送信モードはCALLSIGN/GENERALの2タブに、受信モードは単語種別タブ自体が無い状態に復帰。QRN/一発勝負の表示順・一発勝負トグル・新ショートカット体系・英語版UI欠落修正など和文と無関係な改善は維持。残作業: ランキング画面へのTX側CALLSIGN/GENERALサブタブ追加、how-to-use.html/-en.htmlの最終更新）_

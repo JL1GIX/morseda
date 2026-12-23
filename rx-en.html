@@ -466,32 +466,6 @@
         }
         .mode-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
         .mode-tabs-label { font-size: 0.64rem; color: var(--text-secondary); letter-spacing: 2px; margin: 0 0 6px; opacity: 0.85; text-align: left; }
-        /* ═══ Wabun-category keyboard kana input (same look as #input-display) ═══ */
-        #kana-input-display {
-            font-size: 2.2rem;
-            letter-spacing: 5px;
-            min-height: 7rem;
-            border: 1px solid var(--border);
-            border-top: 2px solid var(--primary);
-            padding: 16px 12px;
-            background: var(--bg);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--primary);
-            border-radius: 10px;
-        }
-        #kana-input {
-            width: 100%;
-            background: transparent;
-            border: none;
-            outline: none;
-            color: inherit;
-            font-family: inherit;
-            font-size: inherit;
-            letter-spacing: inherit;
-            text-align: center;
-        }
         .toggle-item {
             grid-column: 1 / -1;
             display: flex;
@@ -715,12 +689,6 @@
     <!-- ═══ START SCREEN ═══ -->
     <div id="start-screen">
         <div id="mode-settings" style="position:relative;">
-            <!-- Word category tabs -->
-            <div class="mode-tabs-label">▸ Word Category</div>
-            <div class="mode-tabs" id="wordcat-tabs">
-                <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 Callsign</button>
-                <button class="mode-tab" id="wc-wabun" onclick="selectWordCategory('WABUN')">ア Wabun Words</button>
-            </div>
             <!-- 音声チェック：右上 -->
             <label id="audio-check-item" class="toggle-item" for="audio-check" style="display:flex;position:absolute;top:0;right:0;align-items:center;gap:6px;font-size:0.72rem;color:var(--text-secondary);letter-spacing:1px;cursor:pointer;">
                 <span style="font-size:0.95rem;line-height:1;">🔊</span>
@@ -823,14 +791,6 @@
                 <input type="text" id="mobile-input" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="send">
             </div>
             <button id="rx-submit-btn" onclick="submitRxInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:8px;letter-spacing:2px;opacity:0.85;">▶ ENTER</button>
-        </div>
-        <!-- Wabun-category answer area: type full-width katakana directly on the keyboard,
-             same as the Callsign category's text input -->
-        <div id="rx-kana-area" class="hidden">
-            <div id="kana-input-display">
-                <input type="text" id="kana-input" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" enterkeyhint="send">
-            </div>
-            <button id="kana-submit-btn" onclick="submitKanaInput()" style="font-size:0.78rem;padding:7px 28px;margin-top:8px;letter-spacing:2px;opacity:0.85;">▶ ENTER</button>
         </div>
         <div id="status-msg">READY...</div>
         <button class="quit-btn" onclick="quitGame()">■ QUIT</button>

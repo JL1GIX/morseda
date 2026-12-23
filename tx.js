@@ -11,62 +11,6 @@ const MORSE_CODE = {
 const MORSE_REVERSE = {};
 Object.entries(MORSE_CODE).forEach(([ch, code]) => { MORSE_REVERSE[code] = ch; });
 
-// ── 和文モールス符号(Wabun code) ─────────────────────────────────────────────────
-// 複数の独立したソース（和文モールス符号のWikipedia表・CW入門サイト等）を突き合わせて
-// 検証済みの、濁点・半濁点・長音符を含む標準的な和文モールス符号表。
-// 対応範囲: 基本48音（ん含む）＋濁音・半濁音（例: カ+濁点→ガ）＋長音符(ー)。
-// 対応していないもの: 小書き文字(ッ・ャ・ュ・ョ・ァ・ィ・ゥ・ェ・ォ)・促音。
-// これらに固有の和文モールス符号は存在しない（電信では通常、本来のカナの符号で代用される）ため、
-// v1では単語リスト側でこれらの文字を含む単語を避けることで対応している。
-const WABUN_BASE_CODE = {
-    'ア':'--.--','イ':'.-','ウ':'..-','エ':'-.---','オ':'.-...',
-    'カ':'.-..','キ':'-.-..','ク':'...-','ケ':'-.--','コ':'----',
-    'サ':'-.-.-','シ':'--.-.','ス':'---.-','セ':'.---.','ソ':'---.',
-    'タ':'-.','チ':'..-.','ツ':'.--.','テ':'.-.--','ト':'..-..',
-    'ナ':'.-.','ニ':'-.-.','ヌ':'....','ネ':'--.-','ノ':'..--',
-    'ハ':'-...','ヒ':'--..-','フ':'--..','ヘ':'.','ホ':'-..',
-    'マ':'-..-','ミ':'..-.-','ム':'-','メ':'-...-','モ':'-..-.',
-    'ヤ':'.--','ユ':'-..--','ヨ':'--',
-    'ラ':'...','リ':'--.','ル':'-.--.','レ':'---','ロ':'.-.-',
-    'ワ':'-.-','ヰ':'.-..-','ヱ':'.--..','ヲ':'.---','ン':'.-.-.',
-};
-// 濁点(゛)・半濁点(゜)の符号。濁音・半濁音は電信上、基本カナの符号を送った後、通常の
-// 文字間ギャップを置いてこの符号を続けて送る「2つの符号群」として扱う（例: ガ＝「カ」＋
-// 間隔＋「゛」の2群）。1つの符号として連結してしまうと、他の基本カナの符号と偶然一致する
-// 場合がある（例: ハ「－・・・」とダ＝タ「－・」＋濁点「・・」を連結した「－・・・」が同じ
-// になってしまう）ため、2群に分けることで曖昧さを避けている。
-const WABUN_DAKUTEN_CODE = '..';
-const WABUN_HANDAKUTEN_CODE = '..--.';
-// 濁点・半濁点が付けられる基本カナの対応表（かな入力UI・濁音/半濁音の2群展開に使用）
-const WABUN_DAKUTEN_MAP = { 'カ':'ガ','キ':'ギ','ク':'グ','ケ':'ゲ','コ':'ゴ','サ':'ザ','シ':'ジ','ス':'ズ','セ':'ゼ','ソ':'ゾ','タ':'ダ','チ':'ヂ','ツ':'ヅ','テ':'デ','ト':'ド','ハ':'バ','ヒ':'ビ','フ':'ブ','ヘ':'ベ','ホ':'ボ' };
-const WABUN_HANDAKUTEN_MAP = { 'ハ':'パ','ヒ':'ピ','フ':'プ','ヘ':'ペ','ホ':'ポ' };
-// 逆引き（濁音・半濁音カナ→元の基本カナ）。2群展開・かな入力UIで使用。
-const WABUN_DAKUTEN_BASE_OF = {};
-Object.entries(WABUN_DAKUTEN_MAP).forEach(([base, voiced]) => { WABUN_DAKUTEN_BASE_OF[voiced] = base; });
-const WABUN_HANDAKUTEN_BASE_OF = {};
-Object.entries(WABUN_HANDAKUTEN_MAP).forEach(([base, voiced]) => { WABUN_HANDAKUTEN_BASE_OF[voiced] = base; });
-// 長音符(ー)は濁音・半濁音と違い基本カナの変形ではなく、単独の文字として独自の符号を持つ。
-const WABUN_CHOON_CODE = '.--.-';
-
-// WABUN_MORSE_CODE: 実際に1つの符号群として送出・判定する文字の符号表。
-// 基本48音＋長音符(ー)に加え、濁点(゛)・半濁点(゜)そのものも「1つの符号群」として含む
-// （濁音・半濁音のカナ自体はここには含まない。2群に展開して扱うため）。
-const WABUN_MORSE_CODE = Object.assign({}, WABUN_BASE_CODE, {
-    'ー': WABUN_CHOON_CODE,
-    '゛': WABUN_DAKUTEN_CODE,
-    '゜': WABUN_HANDAKUTEN_CODE,
-});
-const WABUN_MORSE_REVERSE = {};
-Object.entries(WABUN_MORSE_CODE).forEach(([ch, code]) => { WABUN_MORSE_REVERSE[code] = ch; });
-
-// 表示上の1文字(和文単語中の1カナ。濁音・半濁音も含む)を、実際に打鍵・判定する
-// 符号群の配列に展開する。基本カナ・長音符は1群のまま、濁音・半濁音は
-// [基本カナ, '゛'または'゜'] の2群に展開する。
-function wabunCharToGroups(ch) {
-    if (WABUN_DAKUTEN_BASE_OF[ch]) return [WABUN_DAKUTEN_BASE_OF[ch], '゛'];
-    if (WABUN_HANDAKUTEN_BASE_OF[ch]) return [WABUN_HANDAKUTEN_BASE_OF[ch], '゜'];
-    return [ch];
-}
 
 // 「身近な単語」カテゴリ（欧文単語）: お遊びモードから移植した単語リスト。
 const GENERAL_WORD_LIST = [
@@ -88,19 +32,6 @@ const GENERAL_WORD_LIST = [
     'HANA','BORN','BLOOM',
     'DROP','ROSE','FLOWER','BURN','BLUE','JEANS','BAD','LOVE','BODY','STOP','COLD','ALL','GIRL','ARREST',
     'CITY','404','AMATEUR','HAM','PINK','MAGIC','HOLE','FLIP'
-];
-// 「和文単語」カテゴリ: 本物の和文モールス符号(カタカナ)で出題する、身近な単語リスト。
-// 小書き文字・促音(ッャュョァィゥェォ)を含む単語は、専用の和文モールス符号が存在しないため
-// 意図的に除外している（詳細はPROJECT_MEMO参照）。
-const WABUN_WORD_LIST = [
-    'サクラ','トモダチ','ニホン','サカナ','ヤマ','カワ','ソラ','ハナ','ホシ','ツキ',
-    'クモ','アメ','ユキ','カゼ','ウミ','モリ','イヌ','ネコ','トリ','ウマ',
-    'クルマ','デンワ','ホン','ミズ','ヒカリ','カミ','テガミ','ニワ','イシ','キリ',
-    'アサ','ヒル','ヨル','ハル','ナツ','アキ','フユ','ミカン','リンゴ','トケイ',
-    'メガネ','サイフ','クツ','フク','カサ','ニク','サカ','ミチ','エキ','マチ',
-    'ムラ','シマ','ケーキ','コーヒー','カード','ノート','バス','ギター','ソース','レモン',
-    'バナナ','トマト','パン','ピアノ','ペン','ポスト','テレビ','ラジオ','ズボン','ガラス',
-    'バラ','ボール','ドア','ゴム',
 ];
 
 // 単語出題を完全ランダムではなく、袋(bag)から1つずつ引く方式にする（カテゴリごとに独立した袋）。
@@ -151,7 +82,6 @@ const I18N = {
     startHintKey:        { ja: 'キーでスタート', en: 'Press a key to start' },
     modeDescWordPart_CALLSIGN: { ja: 'コールサインとRSTが表示される。', en: 'A callsign and RST report are shown.' },
     modeDescWordPart_GENERAL:   { ja: '単語(欧文)が表示される。', en: 'An English word is shown.' },
-    modeDescWordPart_WABUN:     { ja: '単語(和文・カタカナ)が表示される。モールス符号は和文モールス符号を使用。', en: 'A Japanese word (katakana) is shown, using Wabun (Japanese) Morse code.' },
     modeDescMorseBoard: (wordPart) => ({
         ja: `${wordPart}<br>Morse BoardをPCに接続し、表示された文字をパドルで入力。<br>キーボードとして入力された文字を、そのまま解答として判定します。`,
         en: `${wordPart}<br>Connect a Morse Board to your PC and key the displayed characters on the paddle.<br>Characters received as keyboard input are judged directly as your answer.`
@@ -238,10 +168,8 @@ function selectWordCategory(cat) {
     wordCategory = cat;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    const wcWabunBtn    = document.getElementById('wc-wabun');
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CALLSIGN');
     if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'GENERAL');
-    if (wcWabunBtn)    wcWabunBtn.classList.toggle('active',    cat === 'WABUN');
     updateTxModeDesc();
     updateTxUrlState();
 }
@@ -249,7 +177,6 @@ function selectWordCategory(cat) {
 // 'TX'のまま(過去データとの継続性を保つ)、欧文単語・和文単語は別バケットに分離する。
 function getScoreModeKey() {
     if (wordCategory === 'GENERAL') return 'TX_GENERAL';
-    if (wordCategory === 'WABUN') return 'TX_WABUN';
     return 'TX';
 }
 // 一発勝負(ミスで即終了)トグルの変更処理
@@ -299,7 +226,7 @@ let txWord = [], txCharIndex = 0, txMorseInput = '';
 let txGroups = [], txGroupOwner = [], txGroupIndex = 0;
 let nextTxType = 'CALLSIGN';
 let txWordIsCallsign = true; // 現在のtxWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
-// wordCategory: 'CALLSIGN'(欧文コールサイン) | 'GENERAL'(欧文単語) | 'WABUN'(和文単語)
+// wordCategory: 'CALLSIGN'(欧文コールサイン) | 'GENERAL'(欧文単語)
 let wordCategory = 'CALLSIGN';
 // oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
 let oneshotMode = false;
@@ -406,14 +333,14 @@ document.addEventListener('keydown', (e) => {
             startFreeMode();
             return;
         }
-        // ロビー画面: 単語種別タブの切り替え。E=欧文コールサイン、W=欧文単語、J=和文単語
+        // ロビー画面: 単語種別タブの切り替え。E=欧文コールサイン、W=欧文単語
         // （いずれもMorse Boardで対応する符号を打鍵した場合も同じキー入力として届く。
         // ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing && !_capturingFor) {
             const key = e.key.toUpperCase();
-            if (key === 'E' || key === 'W' || key === 'J') {
+            if (key === 'E' || key === 'W') {
                 e.preventDefault();
-                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL', J: 'WABUN' }[key]);
+                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL' }[key]);
                 return;
             }
             // ロビー画面: Oキー（Morse BoardでOを打鍵した場合も同じキー入力として届く）で
@@ -829,20 +756,10 @@ function nextTxWord() {
         txGroupOwner = txWord.map((_, i) => i);
     } else {
         txWordIsCallsign = false;
-        const list = (wordCategory === 'WABUN') ? WABUN_WORD_LIST : GENERAL_WORD_LIST;
-        const raw = pickWordFromBag(wordCategory, list);
+        const raw = pickWordFromBag(wordCategory, GENERAL_WORD_LIST);
         txWord = Array.from(raw);
-        if (wordCategory === 'WABUN') {
-            // 濁音・半濁音(例: ガ)は[基本カナ, '゛'または'゜']の2群に展開する
-            // (詳細はwabunCharToGroups()の定義コメント・PROJECT_MEMO参照)。
-            txGroups = []; txGroupOwner = [];
-            txWord.forEach((ch, i) => {
-                wabunCharToGroups(ch).forEach(g => { txGroups.push(g); txGroupOwner.push(i); });
-            });
-        } else {
-            txGroups = txWord.slice();
-            txGroupOwner = txWord.map((_, i) => i);
-        }
+        txGroups = txWord.slice();
+        txGroupOwner = txWord.map((_, i) => i);
     }
     txCharIndex = 0; txGroupIndex = 0; txMorseInput = '';
     renderTxInput();
@@ -891,8 +808,7 @@ function updateTxBeginnerDisplay() {
     const grp = txGroups[txGroupIndex];
     if (!grp) { beginnerDisplay.innerHTML = ''; beginnerDisplay.classList.remove('tx-beginner'); return; }
     // 表示は常に本来の1・0の符号のまま（カットナンバーは正解判定でのみ別解として許容）
-    const codeTable = (wordCategory === 'WABUN') ? WABUN_MORSE_CODE : MORSE_CODE;
-    const code = codeTable[grp];
+    const code = MORSE_CODE[grp];
     if (!code) { beginnerDisplay.innerHTML = ''; beginnerDisplay.classList.remove('tx-beginner'); return; }
     beginnerDisplay.classList.add('tx-beginner');
     beginnerDisplay.innerHTML = code.split('').map(sym => {
@@ -1043,11 +959,7 @@ function handleMorseBoardKey(e) {
         if (isPlaying) { e.preventDefault(); quitGame(); }
         return;
     }
-    // Morse Boardは和文（カナ）のパドル入力もデバイス内でデコードし、デコード済みの
-    // カナ文字をそのままキーボード入力として送出する（濁音・半濁音も基本カナ+濁点/半濁点の
-    // 2群として送出される想定。詳細はPROJECT_MEMO参照）。
-    const codeTable = (wordCategory === 'WABUN') ? WABUN_MORSE_CODE : MORSE_CODE;
-    if (!codeTable[decoded]) return;
+    if (!MORSE_CODE[decoded]) return;
     e.preventDefault();
     evaluateTxChar(decoded);
 }
@@ -1109,30 +1021,11 @@ function playSidetone(isDash) {
 
 function decodeTxChar() {
     txCharTimer = null;
-    const reverseTable = (wordCategory === 'WABUN') ? WABUN_MORSE_REVERSE : MORSE_REVERSE;
-    let decoded = reverseTable[txMorseInput] || null;
-    // 和文単語の濁音・半濁音(基本カナ+濁点/半濁点の2群)は、本来は間に通常の文字間隔を
-    // 置いて2つの符号群として打つ仕様だが、間隔を置かずに連続して打ってしまっても
-    // 正解として受理できるようにする(詳細はこのパッチのコメント・PROJECT_MEMO参照)。
-    // 単独では一致しなかった符号列が、現在の群+次の群(同じ表示文字に属する場合のみ)の
-    // 符号を連結したものとちょうど一致する場合は、2群分まとめて正解したものとして扱う。
-    let comboGroups = 1;
-    if (!decoded && wordCategory === 'WABUN') {
-        const curGroup  = txGroups[txGroupIndex];
-        const nextOwner = txGroupOwner[txGroupIndex + 1];
-        const sameChar  = (nextOwner !== undefined) && (nextOwner === txGroupOwner[txGroupIndex]);
-        if (sameChar) {
-            const combinedCode = (WABUN_MORSE_CODE[curGroup] || '') + (WABUN_MORSE_CODE[txGroups[txGroupIndex + 1]] || '');
-            if (combinedCode && txMorseInput === combinedCode) {
-                decoded = curGroup;
-                comboGroups = 2;
-            }
-        }
-    }
+    const decoded = MORSE_REVERSE[txMorseInput] || null;
     txMorseInput = '';
     renderTxInput();
     lastSentSym = null;
-    evaluateTxChar(decoded, comboGroups);
+    evaluateTxChar(decoded);
 }
 
 function evaluateTxChar(decoded, comboGroups) {
@@ -1607,7 +1500,7 @@ function endGame() {
 // ── SNS Share ──────────────────────────────────────────────────────────────────
 function getShareText() {
     const minutes = Math.round(initialSeconds / 60);
-    const wordSuffix = (wordCategory === 'WABUN') ? (LANG === 'en' ? ' (Wabun)' : '（和文）') : '';
+    const wordSuffix = '';
     return t('shareText', minutes, score, wordSuffix);
 }
 function shareX() {
@@ -1721,13 +1614,11 @@ async function setNickname() {
     // (updateTxModeDesc/updateTxUrlState)を避けるため（updateTxModeDesc()はこの
     // IIFEの後で改めて1回だけ呼ばれる）。
     const wordcatParam = params.get('wordcat');
-    if (['CALLSIGN', 'GENERAL', 'WABUN'].includes(wordcatParam)) wordCategory = wordcatParam;
+    if (['CALLSIGN', 'GENERAL'].includes(wordcatParam)) wordCategory = wordcatParam;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    const wcWabunBtn    = document.getElementById('wc-wabun');
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
     if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'GENERAL');
-    if (wcWabunBtn)    wcWabunBtn.classList.toggle('active',    wordCategory === 'WABUN');
     // 一発勝負(ミスで即終了)トグルの復元
     const oneshotCheck = document.getElementById('oneshot-mode-check');
     if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }
