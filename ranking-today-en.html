@@ -371,6 +371,11 @@
         <button class="mode-tab" id="tab-tx" onclick="switchMode('TX')">📡 Transmit</button>
     </div>
 
+    <div class="mode-tabs" id="wordcat-tabs" style="gap:6px; margin-top:-8px;">
+        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CALLSIGN')" style="font-size:0.75rem; padding:6px 0;">📡 Callsign</button>
+        <button class="mode-tab" id="wc-general" onclick="selectWordCat('GENERAL')" style="font-size:0.75rem; padding:6px 0;">🔤 General Words</button>
+    </div>
+
     <div class="mode-tabs" style="gap:6px; margin-top:-8px;">
         <button class="mode-tab active" id="tab-1" onclick="switchMinutes(1)" style="font-size:0.75rem; padding:6px 0;">1 min</button>
         <button class="mode-tab" id="tab-3" onclick="switchMinutes(3)" style="font-size:0.75rem; padding:6px 0;">3 min</button>
@@ -424,6 +429,8 @@ function parseServerTime(s) {
 const DAY_OFFSET = 0; // 0 = today
 const PAGE_SIZE = 100;
 let currentMode = 'RX';
+// currentWordCat: 送信モードのみ有効('CALLSIGN'|'GENERAL')。受信モードには単語種別の選択肢が無い。
+let currentWordCat = 'CALLSIGN';
 let currentMinutes = 1;
 let currentPage = 1;
 let totalPages = 1;
@@ -442,8 +449,15 @@ function targetDateStr() {
     return jstDateStr(target);
 }
 
-async function fetchAllRows(mode, minutes) {
-    const firstRes = await fetch(`${API}/api/scores?mode=${mode}&minutes=${minutes}&page=1`);
+// 単語種別(欧文コールサイン/欧文単語)を反映した実際のAPIバケットキー。
+// 受信モードには単語種別の選択肢が無いため、常にmodeそのまま。
+function apiModeKey(mode, wordcat) {
+    if (mode === 'TX' && wordcat === 'GENERAL') return 'TX_GENERAL';
+    return mode;
+}
+
+async function fetchAllRows(mode, minutes, wordcat) {
+    const firstRes = await fetch(`${API}/api/scores?mode=${apiModeKey(mode, wordcat)}&minutes=${minutes}&page=1`);
     if (!firstRes.ok) throw new Error('server error');
     const firstData = await firstRes.json();
     const total = firstData.total || 0;
@@ -453,7 +467,7 @@ async function fetchAllRows(mode, minutes) {
         const promises = [];
         for (let p = 2; p <= pages; p++) {
             promises.push(
-                fetch(`${API}/api/scores?mode=${mode}&minutes=${minutes}&page=${p}`)
+                fetch(`${API}/api/scores?mode=${apiModeKey(mode, wordcat)}&minutes=${minutes}&page=${p}`)
                     .then(r => (r.ok ? r.json() : { rows: [] }))
             );
         }
@@ -463,13 +477,13 @@ async function fetchAllRows(mode, minutes) {
     return rows;
 }
 
-async function loadRanking(mode, minutes) {
+async function loadRanking(mode, minutes, wordcat) {
     const body = document.getElementById('ranking-body');
     body.innerHTML = '<div class="status-msg">LOADING...</div>';
     const target = targetDateStr();
     document.getElementById('date-label').textContent = target.slice(5); // omit year, show MM/DD only
     try {
-        const allRows = await fetchAllRows(mode, minutes);
+        const allRows = await fetchAllRows(mode, minutes, wordcat);
         filteredRows = allRows.filter(row => jstDateStr(parseServerTime(row.created_at)) === target);
         totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
         // Start on whichever page our own score is on, if found
@@ -574,18 +588,20 @@ function isReturningVisit() {
 // リザルト画面からURLパラメータ付きで遷移してきた場合も、その選択を次回用に保存する。
 const RANK_STORAGE_MODE = 'morseda_ranking_mode';
 const RANK_STORAGE_TIME = 'morseda_ranking_time';
+const RANK_STORAGE_WORDCAT = 'morseda_ranking_wordcat';
 
 function saveRankingTabState() {
     try {
         localStorage.setItem(RANK_STORAGE_MODE, currentMode);
         localStorage.setItem(RANK_STORAGE_TIME, String(currentMinutes));
+        localStorage.setItem(RANK_STORAGE_WORDCAT, currentWordCat);
     } catch (e) {}
 }
 
 // 現在選択中のタブ(モード/分数)をURLのクエリ文字列にも反映する。
 // リロード時にinitの初期化処理がこのURLを読み直すため、選択中のタブを保ったままリロードできる。
 function updateNavLinkHrefs() {
-    const qs = `?mode=${currentMode}&time=${currentMinutes}`;
+    const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
     const alltimeLink = document.getElementById('nav-alltime-link');
     if (alltimeLink) alltimeLink.href = '/ranking-en.html' + qs;
 }
@@ -594,6 +610,7 @@ function updateUrlState() {
     const params = new URLSearchParams(window.location.search);
     params.set('mode', currentMode);
     params.set('time', currentMinutes);
+    params.set('wordcat', currentWordCat);
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
     saveRankingTabState();
     updateNavLinkHrefs();
@@ -601,10 +618,24 @@ function updateUrlState() {
 
 function switchMode(mode) {
     currentMode = mode;
+    if (mode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無いため固定
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
+    const wcTabs = document.getElementById('wordcat-tabs');
+    if (wcTabs) wcTabs.style.display = (mode === 'TX') ? '' : 'none';
+    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
+    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
     updateUrlState();
-    loadRanking(currentMode, currentMinutes);
+    loadRanking(currentMode, currentMinutes, currentWordCat);
+}
+
+function selectWordCat(cat) {
+    if (currentMode !== 'TX') return;
+    currentWordCat = cat;
+    document.getElementById('wc-callsign').classList.toggle('active', cat === 'CALLSIGN');
+    document.getElementById('wc-general').classList.toggle('active', cat === 'GENERAL');
+    updateUrlState();
+    loadRanking(currentMode, currentMinutes, currentWordCat);
 }
 
 function switchMinutes(min) {
@@ -613,7 +644,7 @@ function switchMinutes(min) {
         document.getElementById(`tab-${m}`).classList.toggle('active', m === min);
     });
     updateUrlState();
-    loadRanking(currentMode, currentMinutes);
+    loadRanking(currentMode, currentMinutes, currentWordCat);
 }
 
 function changePage(delta) {
@@ -650,8 +681,21 @@ function changePage(delta) {
     [1, 3, 5].forEach(m => {
         document.getElementById(`tab-${m}`).classList.toggle('active', m === currentMinutes);
     });
+    const wordcatParam = params.get('wordcat');
+    let savedWordCat = null;
+    try { savedWordCat = localStorage.getItem(RANK_STORAGE_WORDCAT); } catch (e) {}
+    if (wordcatParam === 'CALLSIGN' || wordcatParam === 'GENERAL') {
+        currentWordCat = wordcatParam;
+    } else if (isReturning && (savedWordCat === 'CALLSIGN' || savedWordCat === 'GENERAL')) {
+        currentWordCat = savedWordCat;
+    }
+    if (currentMode === 'RX') currentWordCat = 'CALLSIGN'; // 受信モードには単語種別の選択肢が無い
+    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
+    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
+    const wcTabsInit = document.getElementById('wordcat-tabs');
+    if (wcTabsInit) wcTabsInit.style.display = (currentMode === 'TX') ? '' : 'none';
     updateUrlState();
-    loadRanking(currentMode, currentMinutes);
+    loadRanking(currentMode, currentMinutes, currentWordCat);
 })();
 
 // ── キーボードショートカット ──────────────────────────────────────────────
@@ -679,6 +723,12 @@ document.addEventListener('keydown', (e) => {
     } else if (k === 'T') {
         e.preventDefault();
         switchMode('TX');
+    } else if (k === 'E' && currentMode === 'TX') {
+        e.preventDefault();
+        selectWordCat('CALLSIGN');
+    } else if (k === 'W' && currentMode === 'TX') {
+        e.preventDefault();
+        selectWordCat('GENERAL');
     }
 });
 </script>

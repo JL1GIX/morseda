@@ -1807,6 +1807,29 @@ Playwrightで`tx-en.html`/`rx-en.html`を開き、J/W/Eキーでの単語種別�
 
 途中で一度、rx.html/rx-en.htmlを書き換えるPythonスクリプトの正規表現が広い範囲に一致してしまい、単語種別タブ以外の設定項目（音声チェック・一発勝負・QRN・受信入力欄など）まで誤って削除してしまう事故があった。`git diff --stat`で289行もの削除になっていることに気づき、`git checkout -- rx.html rx-en.html`で復元した上で、正規表現ではなく変更箇所をそのまま書き出した文字列の完全一致置換に書き直して再適用した（diffが想定通り40行前後の削除に収まることを確認）。
 
+## 57. ランキング画面へのTX側単語種別サブタブ追加 (2026-12-23)
+
+56章で和文モードを廃止したことに伴い、ランキング画面のタブ仕様も当初案（受信E/J・送信E/W/J）から、受信側のサブタブ無し・送信側のみCALLSIGN/GENERALの2タブ（E/W）に変更して実装した。受信モードには単語種別の選択肢自体が無くなったため、受信モード選択時は従来通りタブ無しの単一表示のまま。
+
+### 実装内容（`ranking.html`/`ranking-en.html`/`ranking-today.html`/`ranking-today-en.html`の4ファイル共通）
+
+- 受信/送信モードタブの直下に`#wordcat-tabs`（「📡 欧文コールサイン」「🔤 欧文単語」の2タブ）を追加。送信モード選択時のみ表示し、受信モード選択時は`display:none`で隠す（受信モードは単語種別自体が無いため）。
+- `apiModeKey(mode, wordcat)`ヘルパーを追加し、`mode==='TX' && wordcat==='GENERAL'`のときだけ実際のAPI問い合わせ先を`'TX_GENERAL'`に差し替える（欧文コールサインは引き続き`'TX'`/`'RX'`のまま、過去データとの継続性を維持）。`tx.js`側で56章以前からバケット分離済みだった`TX_GENERAL`をそのまま活用する形。
+- `selectWordCat(cat)`関数を新設（`switchMode`と同様のパターン）。送信モード以外では何もしない。
+- URL状態・localStorage（新規キー`morseda_ranking_wordcat`）の両方にwordcat選択を保存し、再訪問時・リロード時に復元。受信モードに切り替えた場合は強制的に`CALLSIGN`に戻す。
+- キーボードショートカットにE（欧文コールサイン）/W（欧文単語）を追加。送信モード選択時のみ有効（受信モードでは何も起きない）。既存の1/3/5/R/T/Escキーとの衝突は無し。
+- `ranking-today.html`/`-en`は全件取得＋クライアント側で当日分をフィルタする構造（`fetchAllRows`/`renderPage`）のため、`loadRanking`/`fetchAllRows`のシグネチャに`wordcat`を追加する形で対応（`ranking.html`側のページネーション付き`loadRanking`とは実装が異なるが、挙動は同一）。
+
+### 確認
+
+4ファイルとも、`node -e`でHTML内`<script>`ブロックの構文エラーが無いこと、div/buttonタグのバランスが一致することを確認。Playwrightで`/api/scores`へのfetchをモックし、以下を確認（コンソールエラーはゼロ）。
+- 初期表示（受信モード）では`#wordcat-tabs`が非表示であること
+- 送信モードに切り替えると`#wordcat-tabs`が表示され、デフォルトは欧文コールサイン（`mode=TX`でフェッチ、`TX_GENERAL`にはならない）であること
+- 「欧文単語」タブクリック・Wキー押下で`mode=TX_GENERAL`としてフェッチされること、Eキーで`mode=TX`に戻ること
+- 受信モードに戻すと単語種別が強制的に欧文コールサインに戻り、タブも再び非表示になること
+- 受信モード中にE/Wキーを押しても何もフェッチが発生しないこと（無反応であること）
+- URLクエリ（`wordcat=GENERAL`等）とlocalStorage（`morseda_ranking_wordcat`）の両方に選択状態が反映されること
+
 ---
 
-_最終更新: 2026-12-23（56章: 和文モールスモードを全廃止。送信モードはCALLSIGN/GENERALの2タブに、受信モードは単語種別タブ自体が無い状態に復帰。QRN/一発勝負の表示順・一発勝負トグル・新ショートカット体系・英語版UI欠落修正など和文と無関係な改善は維持。残作業: ランキング画面へのTX側CALLSIGN/GENERALサブタブ追加、how-to-use.html/-en.htmlの最終更新）_
+_最終更新: 2026-12-23（57章: ランキング画面にTX側CALLSIGN/GENERALサブタブを追加。受信モードはサブタブ無しのまま。残作業: how-to-use.html/-en.htmlの最終更新のみ）_
