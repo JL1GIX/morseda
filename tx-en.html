@@ -438,6 +438,29 @@
         }
         .time-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
         .time-tab:active { transform: scale(0.97); }
+        /* ═══ Word category tabs (major update: Wabun practice added) ═══ */
+        .mode-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+        .mode-tab {
+            flex: 1;
+            padding: 9px 4px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border-radius: 2px;
+            transition: all 0.15s;
+        }
+        .mode-tab.active {
+            background: rgba(0,192,96,0.1);
+            border-color: var(--primary);
+            color: var(--primary);
+            text-shadow: 0 0 8px rgba(0,192,96,0.6);
+        }
+        .mode-tab:hover:not(.active) { border-color: var(--primary-dim); color: var(--primary-dim); }
+        .mode-tabs-label { font-size: 0.64rem; color: var(--text-secondary); letter-spacing: 2px; margin: 0 0 6px; opacity: 0.85; text-align: left; }
         .toggle-item {
             grid-column: 1 / -1;
             display: flex;
@@ -845,6 +868,13 @@
     <!-- ═══ START SCREEN ═══ -->
     <div id="start-screen">
         <div id="mode-settings" style="position:relative;">
+            <!-- Word category tabs -->
+            <div class="mode-tabs-label">▸ Word Category</div>
+            <div class="mode-tabs" id="wordcat-tabs">
+                <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 Callsign</button>
+                <button class="mode-tab" id="wc-general" onclick="selectWordCategory('GENERAL')">🔤 General Words</button>
+                <button class="mode-tab" id="wc-wabun" onclick="selectWordCategory('WABUN')">ア Wabun Words</button>
+            </div>
             <!-- モード説明 + キー設定ボタン -->
             <div class="mode-desc-row" style="display:flex;align-items:flex-start;gap:10px;">
                 <p id="mode-description" style="color:var(--text);font-size:0.82rem;line-height:1.9;letter-spacing:1px;border-left:2px solid var(--primary);padding-left:12px;text-align:left;margin:0;flex:1;"></p>
@@ -884,6 +914,12 @@
                     <span class="toggle-icon">⌨️</span>
                     <span class="toggle-text">Morse Board Mode</span>
                     <input type="checkbox" id="morse-board-mode-check" onchange="updateTxModeDesc();updateTxUrlState()">
+                    <span class="toggle-switch"></span>
+                </label>
+                <label class="setting-item toggle-item" for="oneshot-mode-check">
+                    <span class="toggle-icon">⚡</span>
+                    <span class="toggle-text">One Shot (end instantly on a mistake)</span>
+                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
                     <span class="toggle-switch"></span>
                 </label>
             </div>

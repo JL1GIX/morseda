@@ -245,6 +245,13 @@ function selectWordCategory(cat) {
     updateTxModeDesc();
     updateTxUrlState();
 }
+// スコア提出・ランキング集計で使う単語種別バケットキー。欧文コールサインは従来通り
+// 'TX'のまま(過去データとの継続性を保つ)、欧文単語・和文単語は別バケットに分離する。
+function getScoreModeKey() {
+    if (wordCategory === 'GENERAL') return 'TX_GENERAL';
+    if (wordCategory === 'WABUN') return 'TX_WABUN';
+    return 'TX';
+}
 // 一発勝負(ミスで即終了)トグルの変更処理
 function setOneshotMode(checked) {
     oneshotMode = checked;
@@ -428,7 +435,7 @@ document.addEventListener('keydown', (e) => {
             e.preventDefault();
             const minutes = Math.round(parseInt(document.getElementById('time-select').value) / 60);
             const base = (LANG === 'en') ? '/ranking-en.html' : '/ranking.html';
-            location.href = `${base}?mode=TX&time=${minutes}`;
+            location.href = `${base}?mode=TX&wordcat=${wordCategory}&time=${minutes}`;
             return;
         }
         // ロビー画面（Morse Board）: ？打鍵（・・－－・・）でモールス打のトップ画面へ戻る
@@ -475,7 +482,7 @@ document.addEventListener('keydown', (e) => {
             const minutes = Math.round(initialSeconds / 60);
             const hl = _registeredId ? `&hl=${encodeURIComponent(_registeredId)}` : '';
             const base = (LANG === 'en') ? '/ranking-en.html' : '/ranking.html';
-            location.href = `${base}?mode=TX&time=${minutes}${hl}`;
+            location.href = `${base}?mode=TX&wordcat=${wordCategory}&time=${minutes}${hl}`;
             return;
         }
         if (e.code === 'Escape' || (!typing && morseBoardMode && e.key.toUpperCase() === 'R')) {
@@ -1622,7 +1629,7 @@ async function autoRegister(retryCount = 0) {
             const res = await fetch('https://api.jl1gix.com/api/scores', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nickname: 'noname', score, mode: 'TX', is_beginner: beginnerMode ? 1 : 0, minutes })
+                body: JSON.stringify({ nickname: 'noname', score, mode: getScoreModeKey(), is_beginner: beginnerMode ? 1 : 0, minutes })
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
@@ -1641,13 +1648,13 @@ async function autoRegister(retryCount = 0) {
     }
     let pct = '－';
     try {
-        const rankRes = await fetch(`https://api.jl1gix.com/api/scores/rank?score=${score}&mode=TX&minutes=${minutes}`);
+        const rankRes = await fetch(`https://api.jl1gix.com/api/scores/rank?score=${score}&mode=${getScoreModeKey()}&minutes=${minutes}`);
         const rankData = await rankRes.json();
         if (rankData.percentile !== undefined) pct = rankData.percentile;
     } catch (e) {}
     // hl: 今プレイして登録したスコアのID。ランキングページ側でこのIDの行を光らせて
     // 自分の順位がすぐわかるようにする。
-    const rankHref = (LANG === 'en' ? '/ranking-en.html' : '/ranking.html') + `?mode=TX&time=${minutes}&hl=${encodeURIComponent(_registeredId)}`;
+    const rankHref = (LANG === 'en' ? '/ranking-en.html' : '/ranking.html') + `?mode=TX&wordcat=${wordCategory}&time=${minutes}&hl=${encodeURIComponent(_registeredId)}`;
     regResult.innerHTML =
         `<span style="color:var(--success);">${t('regDone')}</span>　${t('topPct', pct)}　` +
         `<a href="${rankHref}" style="color:var(--primary); text-decoration:none; border:1px solid var(--border); padding:4px 14px; font-size:0.75rem; letter-spacing:1px; border-radius:2px;">${t('rankingLink')}</a>`;
