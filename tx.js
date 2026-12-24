@@ -521,6 +521,15 @@ function saveKeyCustomize() {
 }
 // 初心者モード／Morse Boardモードのチェックボックス状態をURLのクエリ文字列に反映する。
 // リロード時に下の初期化処理がこのURLを読み直すため、設定を保ったままリロードできる。
+// 言語切替ボタン(🌐)のリンク先にも、現在のURLクエリ文字列（タブ状態）をそのまま引き継がせる。
+// これが無いと、タブを切り替えた状態から言語を切り替えた際にデフォルト状態のページへ
+// 飛んでしまい、選択していたタブ状態が失われてしまう。
+function updateLangSwitchHref(queryString) {
+    const langLink = document.getElementById('lang-switch-btn');
+    if (!langLink) return;
+    const base = langLink.getAttribute('href').split('?')[0];
+    langLink.href = base + queryString;
+}
 function updateTxUrlState() {
     const params = new URLSearchParams(window.location.search);
     const beginnerCheck = document.getElementById('beginner-mode-check');
@@ -532,6 +541,7 @@ function updateTxUrlState() {
     params.set('wordcat', wordCategory);
     params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    updateLangSwitchHref('?' + params.toString());
 }
 function updateTxModeDesc() {
     const morseBoardModeCheck = document.getElementById('morse-board-mode-check');
@@ -1624,6 +1634,11 @@ async function setNickname() {
     if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }
     // ナビゲーションの「フリー入力モード」リンク（tx.html?free=1）から直接入れるようにする
     if (params.get('free') === '1') startFreeMode();
+    // #lang-switch-btn はこのスクリプトタグより後（HTML末尾付近）に書かれているため、
+    // このIIFE実行時点ではまだDOMに存在しない。DOMContentLoadedまで遅延させる。
+    document.addEventListener('DOMContentLoaded', function() {
+        updateLangSwitchHref(window.location.search);
+    });
 })();
 
 // ── Initialize mode description on page load ───────────────────────────────────

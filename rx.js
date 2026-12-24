@@ -217,6 +217,15 @@ function generateRST() {
 // 初心者モード・制限時間・雑音レベルのチェックボックス/プルダウン状態をURLのクエリ文字列に反映する。
 // リロード時に下の初期化処理がこのURLを読み直すため、設定を保ったままリロードできる
 // (localStorageは使わないため、クエリ文字列の無い新規リンクからのアクセスでは常にデフォルトになる)。
+// 言語切替ボタン(🌐)のリンク先にも、現在のURLクエリ文字列（タブ状態）をそのまま引き継がせる。
+// これが無いと、タブを切り替えた状態から言語を切り替えた際にデフォルト状態のページへ
+// 飛んでしまい、選択していたタブ状態が失われてしまう。
+function updateLangSwitchHref(queryString) {
+    const langLink = document.getElementById('lang-switch-btn');
+    if (!langLink) return;
+    const base = langLink.getAttribute('href').split('?')[0];
+    langLink.href = base + queryString;
+}
 function updateRxUrlState() {
     const params = new URLSearchParams(window.location.search);
     const beginnerCheck = document.getElementById('beginner-mode-check');
@@ -228,6 +237,7 @@ function updateRxUrlState() {
     params.set('wordcat', wordCategory);
     params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+    updateLangSwitchHref('?' + params.toString());
 }
 // スコア提出・ランキング集計で使う単語種別バケットキー。コールサインは従来通り
 // 'RX'のまま(過去データとの継続性を保つ)、単語モードは別バケットに分離する。
@@ -1255,6 +1265,11 @@ async function setNickname() {
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
     if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'GENERAL');
     syncTimeTabs();
+    // #lang-switch-btn はこのスクリプトタグより後（HTML末尾付近）に書かれているため、
+    // このIIFE実行時点ではまだDOMに存在しない。DOMContentLoadedまで遅延させる。
+    document.addEventListener('DOMContentLoaded', function() {
+        updateLangSwitchHref(window.location.search);
+    });
 })();
 
 // ── Initialize WPM readout on page load ─────────────────────────────────────────

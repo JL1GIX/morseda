@@ -572,6 +572,9 @@ function saveRankingTabState() {
 // リロード時にinitの初期化処理がこのURLを読み直すため、選択中のタブを保ったままリロードできる。
 function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
+    // 言語切替ボタン(🌐)のリンク先にも、現在のタブ状態（クエリ文字列）をそのまま引き継がせる
+    const langLink = document.getElementById('lang-switch-btn');
+    if (langLink) langLink.href = '/ranking.html' + qs;
     const todayLink = document.getElementById('nav-today-link');
     if (todayLink) todayLink.href = 'ranking-today-en.html' + qs;
     const yesterdayLink = document.getElementById('nav-yesterday-link');
@@ -682,6 +685,10 @@ function changePage(delta) {
         if (highlightId && !found) searchHighlightAcrossPages(currentMode, currentMinutes, currentWordCat);
     });
 })();
+// #lang-switch-btn はこのインラインスクリプトより後（HTML末尾付近）に書かれているため、
+// 上の即時実行関数の中でupdateNavLinkHrefs()が呼ばれた時点ではまだDOMに存在しない。
+// DOMContentLoaded後に改めて呼び出し、言語切替リンクのクエリ文字列を確実に反映させる。
+document.addEventListener('DOMContentLoaded', updateNavLinkHrefs);
 
 // ── キーボードショートカット ──────────────────────────────────────────────
 // 1/3/5キーで制限時間タブ、R/Tキーで受信/送信モードタブを切り替え（Morse Boardで対応する符号を
