@@ -474,7 +474,15 @@
             gap: 10px;
             cursor: pointer;
         }
-        .setting-item.toggle-item { justify-content: space-between; }
+        .setting-item.toggle-item { justify-content: center; }
+        .toggle-row-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            max-width: 810px;
+        }
         .toggle-label-group {
             display: flex;
             align-items: center;
@@ -549,9 +557,17 @@
             grid-column: 1 / -1;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
             gap: 14px;
             flex-wrap: wrap;
+        }
+        .noise-row-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            width: 100%;
+            max-width: 810px;
         }
         .noise-setting-item .setting-label { margin-bottom: 0; }
         .toggle-item input[type="checkbox"]:focus-visible ~ .toggle-switch {
@@ -738,22 +754,27 @@
                     <div class="wpm-band-labels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
                 </div>
                 <label class="setting-item toggle-item" for="beginner-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">🔰</span>
-                        <span class="toggle-text">Beginner Mode (shows the Morse for the character being sent, in real time)</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">🔰</span>
+                            <span class="toggle-text">Beginner Mode (shows the Morse for the character being sent, in real time)</span>
+                        </span>
+                        <input type="checkbox" id="beginner-mode-check" onchange="updateRxUrlState()">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="beginner-mode-check" onchange="updateRxUrlState()">
-                    <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="oneshot-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">⚡</span>
-                        <span class="toggle-text">One Shot (end instantly on a mistake)</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">⚡</span>
+                            <span class="toggle-text">One Shot (end instantly on a mistake)</span>
+                        </span>
+                        <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
-                    <span class="toggle-switch"></span>
                 </label>
                 <div class="setting-item noise-setting-item">
+                    <span class="noise-row-inner">
                     <span class="setting-label">📻 Band Noise (QRN)</span>
                     <select id="noise-select" onchange="onNoiseSelectChange()" aria-label="Receive noise level">
                         <option value="0" selected>Off</option>
@@ -763,6 +784,7 @@
                         <option value="4">Level 4</option>
                         <option value="5">Level 5</option>
                     </select>
+                    </span>
                 </div>
             </div>
             <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:4px;">

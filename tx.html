@@ -469,7 +469,15 @@
             gap: 10px;
             cursor: pointer;
         }
-        .setting-item.toggle-item { justify-content: space-between; }
+        .setting-item.toggle-item { justify-content: center; }
+        .toggle-row-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            max-width: 500px;
+        }
         .toggle-label-group {
             display: flex;
             align-items: center;
@@ -914,28 +922,34 @@
                     <div class="wpm-band-labels"><span>初心者</span><span>中級者</span><span>上級者</span></div>
                 </div>
                 <label class="setting-item toggle-item" for="beginner-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">🔰</span>
-                        <span class="toggle-text">初心者モード（現在打つ文字のモールスを表示）</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">🔰</span>
+                            <span class="toggle-text">初心者モード（現在打つ文字のモールスを表示）</span>
+                        </span>
+                        <input type="checkbox" id="beginner-mode-check" onchange="updateTxUrlState()">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="beginner-mode-check" onchange="updateTxUrlState()">
-                    <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="oneshot-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">⚡</span>
-                        <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">⚡</span>
+                            <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                        </span>
+                        <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
-                    <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="morse-board-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">🕹️</span>
-                        <span class="toggle-text">Morse Boardモード</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">🕹️</span>
+                            <span class="toggle-text">Morse Boardモード</span>
+                        </span>
+                        <input type="checkbox" id="morse-board-mode-check" onchange="updateTxModeDesc();updateTxUrlState()">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="morse-board-mode-check" onchange="updateTxModeDesc();updateTxUrlState()">
-                    <span class="toggle-switch"></span>
                 </label>
             </div>
             <div id="free-mode-link">

@@ -469,7 +469,15 @@
             gap: 10px;
             cursor: pointer;
         }
-        .setting-item.toggle-item { justify-content: space-between; }
+        .setting-item.toggle-item { justify-content: center; }
+        .toggle-row-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            max-width: 720px;
+        }
         .toggle-label-group {
             display: flex;
             align-items: center;
@@ -912,28 +920,34 @@
                     <div class="wpm-band-labels"><span>Beginner</span><span>Intermediate</span><span>Advanced</span></div>
                 </div>
                 <label class="setting-item toggle-item" for="beginner-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">🔰</span>
-                        <span class="toggle-text">Beginner Mode (shows the Morse for the current character)</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">🔰</span>
+                            <span class="toggle-text">Beginner Mode (shows the Morse for the current character)</span>
+                        </span>
+                        <input type="checkbox" id="beginner-mode-check" onchange="updateTxUrlState()">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="beginner-mode-check" onchange="updateTxUrlState()">
-                    <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="oneshot-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">⚡</span>
-                        <span class="toggle-text">One Shot (end instantly on a mistake)</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">⚡</span>
+                            <span class="toggle-text">One Shot (end instantly on a mistake)</span>
+                        </span>
+                        <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
-                    <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="morse-board-mode-check">
-                    <span class="toggle-label-group">
-                        <span class="toggle-icon">🕹️</span>
-                        <span class="toggle-text">Morse Board Mode</span>
+                    <span class="toggle-row-inner">
+                        <span class="toggle-label-group">
+                            <span class="toggle-icon">🕹️</span>
+                            <span class="toggle-text">Morse Board Mode</span>
+                        </span>
+                        <input type="checkbox" id="morse-board-mode-check" onchange="updateTxModeDesc();updateTxUrlState()">
+                        <span class="toggle-switch"></span>
                     </span>
-                    <input type="checkbox" id="morse-board-mode-check" onchange="updateTxModeDesc();updateTxUrlState()">
-                    <span class="toggle-switch"></span>
                 </label>
             </div>
             <div id="free-mode-link">
