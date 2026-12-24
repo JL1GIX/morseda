@@ -221,32 +221,12 @@
             opacity: 0.8;
         }
 
-        /* ── 語呂合わせ（かな＋ドット/ダッシュの読み方ガイド） ── */
+        /* ── 語呂合わせ ── */
         .mnemonic-row {
-            display: flex;
-            justify-content: center;
-            gap: 3px;
+            text-align: center;
             margin-top: 2px;
-        }
-        .mnemonic-kana {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 3px;
             font-size: 0.78rem;
             color: var(--text);
-        }
-        .mnemonic-mark {
-            background: var(--primary-dim);
-            opacity: 0.85;
-        }
-        .mnemonic-kana.dot .mnemonic-mark {
-            width: 4px; height: 4px;
-            border-radius: 50%;
-        }
-        .mnemonic-kana.dash .mnemonic-mark {
-            width: 13px; height: 4px;
-            border-radius: 2px;
         }
         .mnemonic-hint {
             font-size: 0.6rem;
@@ -350,7 +330,7 @@
     </div>
 
     <h2>▸ アルファベット</h2>
-    <div class="mnemonic-hint">各マスの単語を、●(短く)・▬(伸ばして)の通りに声に出すと、その文字の符号のリズムになります（覚え方の一例です）。</div>
+    <div class="mnemonic-hint">各マスの単語は、その文字の覚え方の一例です。</div>
     <div class="morse-grid" id="alpha-grid"></div>
 
     <h2>▸ 数字</h2>
@@ -395,62 +375,42 @@ const SYM_NAMES = {
 };
 
 // ── 語呂合わせ（アルファベット記憶補助） ──────────────────────────────────────
-// 各文字につき、符号のドット/ダッシュの並びと同じ数・同じ順の「かな」から成る単語を割り当て、
-// 配列中の各文字がドット(短く発音)かダッシュ(伸ばして発音)かを示す。読み上げると符号のリズムになる。
+// 熊谷さんから提供されたリストをそのまま使用。各単語は、ドット(1拍)・ダッシュ(伸ばして2拍)の
+// リズムで読むと、その文字の符号と同じ拍数になる（例: J=「・－－－」=計7拍、
+// 「自衛方法（じえーほーほー）」=じ・えー・ほー・ほー=計7拍）。
 const MNEMONIC = {
-    'A': { word: 'あさ',     marks: ['dot','dash'] },              // あ・さー（朝）
-    'B': { word: 'びっくり', marks: ['dash','dot','dot','dot'] },  // びー・っ・く・り
-    'C': { word: 'ここだよ', marks: ['dash','dot','dash','dot'] }, // こー・こ・だー・よ
-    'D': { word: 'どうぞ',   marks: ['dash','dot','dot'] },        // どー・う・ぞ
-    'E': { word: 'え',       marks: ['dot'] },                     // え
-    'F': { word: 'ふじさん', marks: ['dot','dot','dash','dot'] },  // ふ・じ・さー・ん
-    'G': { word: 'ごうか',   marks: ['dash','dash','dot'] },       // ごー・うー・か（豪華）
-    'H': { word: 'はちみつ', marks: ['dot','dot','dot','dot'] },   // は・ち・み・つ（蜂蜜）
-    'I': { word: 'いす',     marks: ['dot','dot'] },               // い・す（椅子）
-    'J': { word: 'じゃがいも', marks: ['dot','dash','dash','dash'] }, // じゃ・がー・いー・もー
-    'K': { word: 'からい',   marks: ['dash','dot','dash'] },       // かー・ら・いー（辛い）
-    'L': { word: 'らいおん', marks: ['dot','dash','dot','dot'] },  // ら・いー・お・ん（ライオン）
-    'M': { word: 'もう',     marks: ['dash','dash'] },             // もー・うー
-    'N': { word: 'ねこ',     marks: ['dash','dot'] },              // ねー・こ（猫）
-    'O': { word: 'おうじ',   marks: ['dash','dash','dash'] },      // おー・うー・じー（王子）
-    'P': { word: 'ぴんぽん', marks: ['dot','dash','dash','dot'] }, // ぴ・んー・ぽー・ん
-    'Q': { word: 'くうこう', marks: ['dash','dash','dot','dash'] }, // くー・うー・こ・うー（空港）
-    'R': { word: 'りんご',   marks: ['dot','dash','dot'] },        // り・んー・ご（林檎）
-    'S': { word: 'さかな',   marks: ['dot','dot','dot'] },         // さ・か・な（魚）
-    'T': { word: 'と',       marks: ['dash'] },                    // とー
-    'U': { word: 'うさぎ',   marks: ['dot','dot','dash'] },        // う・さ・ぎー（兎）
-    'V': { word: 'うれしい', marks: ['dot','dot','dot','dash'] },  // う・れ・し・いー（嬉しい）
-    'W': { word: 'わたし',   marks: ['dot','dash','dash'] },       // わ・たー・しー（私）
-    'X': { word: 'おかえり', marks: ['dash','dot','dot','dash'] }, // おー・か・え・りー（お帰り）
-    'Y': { word: 'ゆうがた', marks: ['dash','dot','dash','dash'] }, // ゆー・う・がー・たー（夕方）
-    'Z': { word: 'ぞうさん', marks: ['dash','dash','dot','dot'] }, // ぞー・うー・さ・ん（象さん）
+    'A': 'アロー',
+    'B': 'ビートルズ',
+    'C': 'シーブリーズ',
+    'D': '道徳（どーとく）',
+    'E': '絵',
+    'F': 'フルオート',
+    'G': 'ゴーカート',
+    'H': 'ハイカラ',
+    'I': '愛',
+    'J': '自衛方法（じえーほーほー）',
+    'K': '警視庁（けーしちょー）',
+    'L': 'レディーガガ',
+    'M': 'メーター',
+    'N': 'ノート',
+    'O': '応用法（おーよーほー）',
+    'P': 'プレーボール',
+    'Q': '救急至急（きゅーきゅーしきゅー）',
+    'R': '理数科（りすーか）',
+    'S': 'スミレ',
+    'T': 'ティー',
+    'U': 'うるせー',
+    'V': 'ビクトリー',
+    'W': '和洋風（わよーふー）',
+    'X': 'エークスレー',
+    'Y': 'ワーイワーワー',
+    'Z': 'ザーザー雨',
 };
 
-// 小書きの拗音(ゃゅょ等)は直前の文字と合わせて1拍として扱う
-function splitToMora(word) {
-    const smallKana = 'ゃゅょぁぃぅぇぉ';
-    const chars = Array.from(word);
-    const moras = [];
-    chars.forEach(ch => {
-        if (smallKana.includes(ch) && moras.length > 0) {
-            moras[moras.length - 1] += ch;
-        } else {
-            moras.push(ch);
-        }
-    });
-    return moras;
-}
-
 function renderMnemonicRow(ch) {
-    const m = MNEMONIC[ch];
-    if (!m) return '';
-    const kana = splitToMora(m.word);
-    const cells = m.marks.map((mark, i) => `
-        <span class="mnemonic-kana ${mark}">
-            <span>${kana[i] || ''}</span>
-            <span class="mnemonic-mark"></span>
-        </span>`).join('');
-    return `<div class="mnemonic-row">${cells}</div>`;
+    const word = MNEMONIC[ch];
+    if (!word) return '';
+    return `<div class="mnemonic-row">${word}</div>`;
 }
 
 function renderAlphaGrid(containerId, data) {
