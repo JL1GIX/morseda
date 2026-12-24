@@ -168,15 +168,15 @@ function selectWordCategory(cat) {
     wordCategory = cat;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CALLSIGN');
-    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'GENERAL');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CONTEST');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'VOCABULARY');
     updateTxModeDesc();
     updateTxUrlState();
 }
 // スコア提出・ランキング集計で使う単語種別バケットキー。コールサインは従来通り
 // 'TX'のまま(過去データとの継続性を保つ)、単語は別バケットに分離する。
 function getScoreModeKey() {
-    if (wordCategory === 'GENERAL') return 'TX_GENERAL';
+    if (wordCategory === 'VOCABULARY') return 'TX_GENERAL';
     return 'TX';
 }
 // 一発勝負(ミスで即終了)トグルの変更処理
@@ -226,8 +226,9 @@ let txWord = [], txCharIndex = 0, txMorseInput = '';
 let txGroups = [], txGroupOwner = [], txGroupIndex = 0;
 let nextTxType = 'CALLSIGN';
 let txWordIsCallsign = true; // 現在のtxWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
-// wordCategory: 'CALLSIGN'(コールサイン) | 'GENERAL'(単語)
-let wordCategory = 'CALLSIGN';
+// wordCategory: 'CONTEST'(コンテスト) | 'VOCABULARY'(単語)。URL/表示用の内部値であり、
+// バックエンドのスコア保存キー生成（getScoreModeKey）は従来通りの文字列に変換されるため、過去のランキングデータに影響しない
+let wordCategory = 'CONTEST';
 // oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
 let oneshotMode = false;
 let txCharTimer = null;
@@ -340,7 +341,7 @@ document.addEventListener('keydown', (e) => {
             const key = e.key.toUpperCase();
             if (key === 'C' || key === 'V') {
                 e.preventDefault();
-                selectWordCategory({ C: 'CALLSIGN', V: 'GENERAL' }[key]);
+                selectWordCategory({ C: 'CONTEST', V: 'VOCABULARY' }[key]);
                 return;
             }
             // ロビー画面: Oキー（Morse BoardでOを打鍵した場合も同じキー入力として届く）で
@@ -757,7 +758,7 @@ function startTxGame() {
 
 function nextTxWord() {
     rstNineChoice = null;
-    if (wordCategory === 'CALLSIGN') {
+    if (wordCategory === 'CONTEST') {
         txWordIsCallsign = (nextTxType === 'CALLSIGN');
         const raw = txWordIsCallsign ? generateCallsign() : generateRST();
         nextTxType = txWordIsCallsign ? 'RST' : 'CALLSIGN';
@@ -1047,7 +1048,7 @@ function evaluateTxChar(decoded, comboGroups) {
     const txArea   = document.getElementById('tx-word-display');
     // カットナンバー・RST「NN」の599入力特例は、コールサインカテゴリのRST部分のみに適用する
     // （単語・和文単語カテゴリではtxWordIsCallsignは常にfalseだが、これらの特例は対象外）。
-    const isRstContext = (wordCategory === 'CALLSIGN' && !txWordIsCallsign);
+    const isRstContext = (wordCategory === 'CONTEST' && !txWordIsCallsign);
     // コールサインの1・0は本来の符号のみ正解（カットナンバー不可）。
     // コンテストナンバーの1・0は本来の符号に加え、カットナンバー（1→A、0→O/T）も正解とする。
     const cutAlts = (isRstContext && CUT_NUMBER_ACCEPT[expected]) || [];
@@ -1624,11 +1625,11 @@ async function setNickname() {
     // (updateTxModeDesc/updateTxUrlState)を避けるため（updateTxModeDesc()はこの
     // IIFEの後で改めて1回だけ呼ばれる）。
     const wordcatParam = params.get('wordcat');
-    if (['CALLSIGN', 'GENERAL'].includes(wordcatParam)) wordCategory = wordcatParam;
+    if (['CONTEST', 'VOCABULARY'].includes(wordcatParam)) wordCategory = wordcatParam;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
-    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'GENERAL');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CONTEST');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'VOCABULARY');
     // 一発勝負(ミスで即終了)トグルの復元
     const oneshotCheck = document.getElementById('oneshot-mode-check');
     if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }

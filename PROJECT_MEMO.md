@@ -2100,4 +2100,32 @@ PROJECT_MEMO.mdに「既に提供済み・検証済みなのでそのまま使�
 
 ---
 
-_最終更新: 2026-12-24（68章: 英語版の単語種別「General Words」を「Vocabulary」に改称）_
+## 69. 単語種別のURLパラメータ値も表示名称に合わせて変更（CALLSIGN→CONTEST、GENERAL→VOCABULARY） (2026-12-24)
+
+熊谷さんより、「タブ保存のリンク」というのは🌐言語切替ボタンの話ではなく、タブ状態を保存するURL自体（`?wordcat=CALLSIGN`や`?wordcat=GENERAL`といったクエリパラメータの値）を、65章・68章で変更した表示名称（コンテスト/Contest、Vocabulary）に合わせて変えてほしい、という意味だったとのご指摘があった。
+
+### 対応方針とバックエンド互換性について
+
+`wordCategory`/`currentWordCat`という内部変数（および`wordcat`URLパラメータ）の値を、`'CALLSIGN'`→`'CONTEST'`、`'GENERAL'`→`'VOCABULARY'`に変更した。
+
+ただし、このサイトのランキングは外部API（api.jl1gix.com）にスコアを保存しており、`rx.js`/`tx.js`の`getScoreModeKey()`、`ranking*.html`の`apiModeKey()`が生成するバックエンド向けのキー文字列（`'RX_GENERAL'`/`'TX_GENERAL'`/`'RX'`/`'TX'`）は、`wordCategory`の値を参照しつつも最終的に別の固定文字列を返す作りになっている。そこで、これらの関数の「分岐条件」だけを新しい値（`'VOCABULARY'`）で判定するように変更し、実際にバックエンドへ送信・問い合わせに使う文字列（`'RX_GENERAL'`等）は従来のまま一切変更していない。これにより、URLやボタンの表示・内部値は新名称に統一しつつ、過去のランキングデータとの継続性を完全に保っている。
+
+### 変更範囲
+
+- `rx.js`/`tx.js`：`wordCategory`変数の初期値・比較条件・キーボードショートカット（C/Vキー）のマッピング値・URL復元時のホワイトリストを変更。`getScoreModeKey()`の分岐条件のみ変更し、戻り値の文字列は維持。
+- `rx.html`/`tx.html`（JA/EN）：単語種別タブボタンの`onclick`属性の引数を変更。
+- `ranking.html`/`ranking-today.html`/`ranking-yesterday.html`（JA/EN計6ファイル）：`currentWordCat`変数・ボタンの`onclick`属性・URL復元時のホワイトリスト・localStorage復元時の比較値を変更。`apiModeKey()`の分岐条件のみ変更し、戻り値の文字列（`mode + '_GENERAL'`）は維持。
+- なお、受信・送信モード内部で「次に出題するのがコールサインかRSTか」を管理する別の状態変数（`nextType`/`nextTxType`）も偶然`'CALLSIGN'`という同じ文字列を使っているが、これは`wordCategory`とは無関係な内部実装のため変更していない（バックエンドにも公開されない）。
+- 以前のブラウザで`localStorage`に保存された旧い単語種別の値（`CALLSIGN`/`GENERAL`）は、ホワイトリスト変更後は一致しなくなるため黙ってデフォルトタブにフォールバックする（エラーにはならない。初回アクセス時のみタブ選択がリセットされる程度の軽微な影響）。
+
+### 検証
+
+`rx.js`/`tx.js`はNode構文チェック、HTML10ファイルはインラインスクリプトの構文チェックを実施し、いずれも問題なし。Playwrightで以下を確認した。
+
+- `rx.html`/`tx.html`で「単語」タブをクリックすると、内部の`wordCategory`が`'VOCABULARY'`になり、🌐リンクにも`wordcat=VOCABULARY`が反映されること。
+- `rx.js`/`tx.js`の`getScoreModeKey()`を実際に呼び出し、単語タブ選択時は`'RX_GENERAL'`/`'TX_GENERAL'`、コンテストタブ選択時は`'RX'`が返ること（＝バックエンド向け文字列が変更前と完全に一致することを実測で確認）。
+- `ranking.html`で実際にネットワークリクエストを捕捉し、`mode=RX`・`mode=RX_GENERAL`というクエリでAPIへ問い合わせが行われていること（表示・URL側の名称変更がバックエンド通信に一切影響していないことを実機相当の形で確認）。
+
+---
+
+_最終更新: 2026-12-24（69章: 単語種別のURLパラメータ値も表示名称に合わせて変更）_

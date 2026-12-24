@@ -372,8 +372,8 @@
     </div>
 
     <div class="mode-tabs" id="wordcat-tabs" style="gap:6px; margin-top:-8px;">
-        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CALLSIGN')" style="font-size:0.75rem; padding:6px 0;">📡 コンテスト</button>
-        <button class="mode-tab" id="wc-general" onclick="selectWordCat('GENERAL')" style="font-size:0.75rem; padding:6px 0;">🔤 単語</button>
+        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CONTEST')" style="font-size:0.75rem; padding:6px 0;">📡 コンテスト</button>
+        <button class="mode-tab" id="wc-general" onclick="selectWordCat('VOCABULARY')" style="font-size:0.75rem; padding:6px 0;">🔤 単語</button>
     </div>
 
     <div class="mode-tabs" style="gap:6px; margin-top:-8px;">
@@ -430,8 +430,10 @@ function parseServerTime(s) {
 const DAY_OFFSET = 0; // 0 = 今日
 const PAGE_SIZE = 100;
 let currentMode = 'RX';
-// currentWordCat: 送信モードのみ有効('CALLSIGN'|'GENERAL')。受信モードには単語種別の選択肢が無い。
-let currentWordCat = 'CALLSIGN';
+// currentWordCat: 送信モードのみ有効('CONTEST'|'VOCABULARY')。受信モードには単語種別の選択肢が無い。
+// URL/表示用の内部値であり、バックエンドのスコア取得キー生成（apiModeKey）は従来通りの文字列に
+// 変換されるため、過去のランキングデータに影響しない。
+let currentWordCat = 'CONTEST';
 let currentMinutes = 1;
 let currentPage = 1;
 let totalPages = 1;
@@ -452,7 +454,7 @@ function targetDateStr() {
 
 // 単語種別(コールサイン/単語)を反映した実際のAPIバケットキー。
 function apiModeKey(mode, wordcat) {
-    if (wordcat === 'GENERAL') return mode + '_GENERAL';
+    if (wordcat === 'VOCABULARY') return mode + '_GENERAL';
     return mode;
 }
 
@@ -623,19 +625,19 @@ function updateUrlState() {
 
 function switchMode(mode) {
     currentMode = mode;
-    currentWordCat = 'CALLSIGN'; // モード切替時は単語種別をコールサインにリセット
+    currentWordCat = 'CONTEST'; // モード切替時は単語種別をコールサインにリセット
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
-    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
-    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
+    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
+    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 }
 
 function selectWordCat(cat) {
     currentWordCat = cat;
-    document.getElementById('wc-callsign').classList.toggle('active', cat === 'CALLSIGN');
-    document.getElementById('wc-general').classList.toggle('active', cat === 'GENERAL');
+    document.getElementById('wc-callsign').classList.toggle('active', cat === 'CONTEST');
+    document.getElementById('wc-general').classList.toggle('active', cat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 }
@@ -686,13 +688,13 @@ function changePage(delta) {
     const wordcatParam = params.get('wordcat');
     let savedWordCat = null;
     try { savedWordCat = localStorage.getItem(RANK_STORAGE_WORDCAT); } catch (e) {}
-    if (wordcatParam === 'CALLSIGN' || wordcatParam === 'GENERAL') {
+    if (wordcatParam === 'CONTEST' || wordcatParam === 'VOCABULARY') {
         currentWordCat = wordcatParam;
-    } else if (isReturning && (savedWordCat === 'CALLSIGN' || savedWordCat === 'GENERAL')) {
+    } else if (isReturning && (savedWordCat === 'CONTEST' || savedWordCat === 'VOCABULARY')) {
         currentWordCat = savedWordCat;
     }
-    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CALLSIGN');
-    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'GENERAL');
+    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
+    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 })();
@@ -728,10 +730,10 @@ document.addEventListener('keydown', (e) => {
         switchMode('TX');
     } else if (k === 'C') {
         e.preventDefault();
-        selectWordCat('CALLSIGN');
+        selectWordCat('CONTEST');
     } else if (k === 'V') {
         e.preventDefault();
-        selectWordCat('GENERAL');
+        selectWordCat('VOCABULARY');
     }
 });
 </script>

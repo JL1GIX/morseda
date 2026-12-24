@@ -166,8 +166,9 @@ let beginnerMode = false;
 let oneshotMode = false;
 let gameStartTimer = null;
 const gameMode = 'RX';
-// wordCategory: 'CALLSIGN' | 'GENERAL'（送信モードと同じ単語種別の概念）
-let wordCategory = 'CALLSIGN';
+// wordCategory: 'CONTEST' | 'VOCABULARY'（送信モードと同じ単語種別の概念。URL/表示用の内部値であり、
+// バックエンドのスコア保存キー生成（getScoreModeKey）は従来通りの文字列に変換されるため、過去のランキングデータに影響しない）
+let wordCategory = 'CONTEST';
 // Scope state
 let scopeRunning = false;
 const SCOPE_W = 600, SCOPE_H = 160;
@@ -242,7 +243,7 @@ function updateRxUrlState() {
 // スコア提出・ランキング集計で使う単語種別バケットキー。コールサインは従来通り
 // 'RX'のまま(過去データとの継続性を保つ)、単語モードは別バケットに分離する。
 function getScoreModeKey() {
-    if (wordCategory === 'GENERAL') return 'RX_GENERAL';
+    if (wordCategory === 'VOCABULARY') return 'RX_GENERAL';
     return gameMode;
 }
 // 単語種別タブのクリック処理。
@@ -250,8 +251,8 @@ function selectWordCategory(cat) {
     wordCategory = cat;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CALLSIGN');
-    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'GENERAL');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CONTEST');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'VOCABULARY');
     updateRxModeDesc();
     updateRxUrlState();
 }
@@ -649,7 +650,7 @@ function tick() {
 }
 
 function nextWord() {
-    if (wordCategory === 'GENERAL') {
+    if (wordCategory === 'VOCABULARY') {
         currentWordIsCallsign = false;
         currentWord = pickWordFromBag(wordCategory, GENERAL_WORD_LIST);
     } else {
@@ -678,7 +679,7 @@ function playMorse(text) {
         // 非初心者モードでも、カットナンバー音を送出するのはRST先頭の「599」→「5NN」のみ
         // （コールサインカテゴリのみに適用。単語カテゴリには影響しない）。
         let playChar = char;
-        if (!beginnerMode && wordCategory === 'CALLSIGN' && !currentWordIsCallsign && idx < 3 && char === '9') {
+        if (!beginnerMode && wordCategory === 'CONTEST' && !currentWordIsCallsign && idx < 3 && char === '9') {
             playChar = 'N';
         }
         const code = codeTable[playChar];
@@ -714,7 +715,7 @@ function submitRxInput() {
     void displayFrame.offsetWidth;
     // 599/5NNどちらでも正解にするのは非初心者モードのコールサインカテゴリのみ（常に5NN音のため）。
     // 初心者モードは常に599の音なので、5NNと入力されたら不正解とする。単語カテゴリには関係ない。
-    const inputMatches = (!beginnerMode && wordCategory === 'CALLSIGN')
+    const inputMatches = (!beginnerMode && wordCategory === 'CONTEST')
         ? (normalizeRstPrefix(finalInput) === normalizeRstPrefix(currentWord))
         : (finalInput === currentWord);
     if (inputMatches && currentWord !== '') {
@@ -828,7 +829,7 @@ document.addEventListener('keydown', (e) => {
             const catKey = e.key.toUpperCase();
             if (catKey === 'C' || catKey === 'V') {
                 e.preventDefault();
-                selectWordCategory({ C: 'CALLSIGN', V: 'GENERAL' }[catKey]);
+                selectWordCategory({ C: 'CONTEST', V: 'VOCABULARY' }[catKey]);
                 return;
             }
         }
@@ -1259,11 +1260,11 @@ async function setNickname() {
     if (oneshotCheck && params.get('oneshot') === '1') { oneshotCheck.checked = true; oneshotMode = true; }
     // 単語種別タブの復元
     const wordcatParam = params.get('wordcat');
-    if (['CALLSIGN', 'GENERAL'].includes(wordcatParam)) wordCategory = wordcatParam;
+    if (['CONTEST', 'VOCABULARY'].includes(wordcatParam)) wordCategory = wordcatParam;
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
-    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CALLSIGN');
-    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'GENERAL');
+    if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CONTEST');
+    if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'VOCABULARY');
     syncTimeTabs();
     // #lang-switch-btn はこのスクリプトタグより後（HTML末尾付近）に書かれているため、
     // このIIFE実行時点ではまだDOMに存在しない。DOMContentLoadedまで遅延させる。
