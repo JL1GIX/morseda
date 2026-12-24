@@ -333,14 +333,14 @@ document.addEventListener('keydown', (e) => {
             startFreeMode();
             return;
         }
-        // ロビー画面: 単語種別タブの切り替え。E=コールサイン、W=単語
+        // ロビー画面: 単語種別タブの切り替え。C=コールサイン、V=単語
         // （いずれもMorse Boardで対応する符号を打鍵した場合も同じキー入力として届く。
         // ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing && !_capturingFor) {
             const key = e.key.toUpperCase();
-            if (key === 'E' || key === 'W') {
+            if (key === 'C' || key === 'V') {
                 e.preventDefault();
-                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL' }[key]);
+                selectWordCategory({ C: 'CALLSIGN', V: 'GENERAL' }[key]);
                 return;
             }
             // ロビー画面: Oキー（Morse BoardでOを打鍵した場合も同じキー入力として届く）で

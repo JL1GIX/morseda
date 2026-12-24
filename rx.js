@@ -788,9 +788,9 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
-        // ロビー画面: Cキーで音声チェック(SOSループ)のON/OFFを切り替える
+        // ロビー画面: Tキーで音声チェック(SOSループ)のON/OFFを切り替える
         // （チェックボックスをクリックした場合と全く同じ処理:onchangeハンドラ toggleSosCheck を呼ぶ）
-        if (!typing && e.key.toUpperCase() === 'C') {
+        if (!typing && e.key.toUpperCase() === 'T') {
             e.preventDefault();
             const audioCheckBox = document.getElementById('audio-check');
             if (audioCheckBox) {
@@ -812,13 +812,13 @@ document.addEventListener('keydown', (e) => {
                 return;
             }
         }
-        // ロビー画面: 単語種別タブの切り替え。E=コールサイン、W=単語
+        // ロビー画面: 単語種別タブの切り替え。C=コールサイン、V=単語
         // （ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing) {
             const catKey = e.key.toUpperCase();
-            if (catKey === 'E' || catKey === 'W') {
+            if (catKey === 'C' || catKey === 'V') {
                 e.preventDefault();
-                selectWordCategory({ E: 'CALLSIGN', W: 'GENERAL' }[catKey]);
+                selectWordCategory({ C: 'CALLSIGN', V: 'GENERAL' }[catKey]);
                 return;
             }
         }
