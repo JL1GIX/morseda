@@ -521,7 +521,11 @@ function saveKeyCustomize() {
     closeKeyCustomize();
 }
 // 初心者モード／Morse Boardモードのチェックボックス状態をURLのクエリ文字列に反映する。
-// リロード時に下の初期化処理がこのURLを読み直すため、設定を保ったままリロードできる。
+// リロード時に下の初期化処理がこのURLを読み直すため、設定を保ったままリロードできる
+// (初心者モード・Morse Board・一発勝負はlocalStorageを使わないため、クエリ文字列の無い
+// 新規リンクからのアクセスでは常にデフォルトになる。ただし単語種別タブ・制限時間タブの2つは、
+// ランキング画面と同様にlocalStorageにも保存し、リロード・戻るで再度開いた場合に前回選んだ
+// 内容を復元できるようにしている。新規リンクからのアクセス時は従来通りデフォルトになる)。
 // 言語切替ボタン(🌐)のリンク先にも、現在のURLクエリ文字列（タブ状態）をそのまま引き継がせる。
 // これが無いと、タブを切り替えた状態から言語を切り替えた際にデフォルト状態のページへ
 // 飛んでしまい、選択していたタブ状態が失われてしまう。
@@ -531,6 +535,20 @@ function updateLangSwitchHref(queryString) {
     const base = langLink.getAttribute('href').split('?')[0];
     langLink.href = base + queryString;
 }
+// performance APIのnavigation typeから、リロード・戻る/進むによる再訪問かどうかを判定する
+// (ランキング画面のisReturningVisit()と同じ考え方。新規リンクからのアクセスでは単語種別/
+// 制限時間タブの復元を行わないための判定に使う)。
+function isReturningVisit() {
+    try {
+        const nav = performance.getEntriesByType('navigation')[0];
+        if (!nav) return false;
+        return nav.type === 'reload' || nav.type === 'back_forward';
+    } catch (e) {
+        return false;
+    }
+}
+const TX_STORAGE_WORDCAT = 'morseda_tx_wordcat';
+const TX_STORAGE_TIME = 'morseda_tx_time';
 function updateTxUrlState() {
     const params = new URLSearchParams(window.location.search);
     const beginnerCheck = document.getElementById('beginner-mode-check');
@@ -543,6 +561,11 @@ function updateTxUrlState() {
     params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
     updateLangSwitchHref('?' + params.toString());
+    // 単語種別タブ・制限時間タブはlocalStorageにも保存し、次回リロード・戻るでの復元に使う。
+    try {
+        localStorage.setItem(TX_STORAGE_WORDCAT, wordCategory);
+        if (timeSelect) localStorage.setItem(TX_STORAGE_TIME, timeSelect.value);
+    } catch (e) {}
 }
 function updateTxModeDesc() {
     const morseBoardModeCheck = document.getElementById('morse-board-mode-check');
@@ -1600,6 +1623,12 @@ async function setNickname() {
 // Initial load — URLパラメータがあればチェックボックス(初心者モード/Morse Board)の設定を復元
 (function() {
     const params = new URLSearchParams(window.location.search);
+    const returningVisit = isReturningVisit();
+    let savedWordCat = null, savedTime = null;
+    try {
+        savedWordCat = localStorage.getItem(TX_STORAGE_WORDCAT);
+        savedTime = localStorage.getItem(TX_STORAGE_TIME);
+    } catch (e) {}
     const beginnerCheck = document.getElementById('beginner-mode-check');
     if (beginnerCheck && params.get('beginner') === '1') beginnerCheck.checked = true;
     const morseBoardCheck = document.getElementById('morse-board-mode-check');
@@ -1617,15 +1646,27 @@ async function setNickname() {
     }
     const timeSelect = document.getElementById('time-select');
     const timeParam = params.get('time');
-    if (timeSelect && ['60', '180', '300'].includes(timeParam)) timeSelect.value = timeParam;
+    // 制限時間タブの復元: URLに明示指定があればそれを優先し、無ければリロード・戻るでの
+    // 再訪問時に限りlocalStorageの前回値を復元する(新規リンクからのアクセスはデフォルトのまま)。
+    if (timeSelect && ['60', '180', '300'].includes(timeParam)) {
+        timeSelect.value = timeParam;
+    } else if (timeSelect && returningVisit && ['60', '180', '300'].includes(savedTime)) {
+        timeSelect.value = savedTime;
+    }
     syncTimeTabs();
     // 単語種別タブ（コールサイン/単語）の復元。
     // selectWordCategory()を呼ばず直接state+表示を同期するのは、他のチェックボックス
     // (beginner/morseboard)と同じく、この時点ではまだ呼び出す必要の無い副作用
     // (updateTxModeDesc/updateTxUrlState)を避けるため（updateTxModeDesc()はこの
     // IIFEの後で改めて1回だけ呼ばれる）。
+    // URLに明示指定があればそれを優先し、無ければリロード・戻るでの再訪問時に限り
+    // localStorageの前回値を復元する(新規リンクからのアクセスはデフォルトのまま)。
     const wordcatParam = params.get('wordcat');
-    if (['CONTEST', 'VOCABULARY'].includes(wordcatParam)) wordCategory = wordcatParam;
+    if (['CONTEST', 'VOCABULARY'].includes(wordcatParam)) {
+        wordCategory = wordcatParam;
+    } else if (returningVisit && ['CONTEST', 'VOCABULARY'].includes(savedWordCat)) {
+        wordCategory = savedWordCat;
+    }
     const wcCallsignBtn = document.getElementById('wc-callsign');
     const wcGeneralBtn  = document.getElementById('wc-general');
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CONTEST');
