@@ -2197,4 +2197,46 @@ PROJECT_MEMO.mdに「既に提供済み・検証済みなのでそのまま使�
 
 ---
 
-_最終更新: 2026-12-24（72章: 受信/送信のロビー画面にも単語種別タブ・制限時間タブのURL保存を追加）_
+## 73. 【真因判明】ロビー画面で単語種別タブをクリックしてもURLが変わらなかった本当の原因を修正 (2026-12-24)
+
+72章の対応後、熊谷さんより「受信モードのページで、単語タブをクリックしてもリンクの欄が何も変わらない（送信も同様）」との具体的な再現報告があった。実際に熊谷さんの環境（Chrome拡張機能経由）で、単語タブだけを単体でクリックして確認したところ、本当にURLが一切変化しないことを確認した。
+
+### 本当の原因
+
+`history.replaceState`自体を監視するコードを仕込んで調査した結果、ボタンをクリックした時点の内部変数`wordCategory`は正しく`'VOCABULARY'`に更新されるにもかかわらず、`history.replaceState`が一度も呼ばれていないことが判明した。ブラウザのコンソールを確認すると、ページ読み込み時およびタブクリック時の両方で、以下の未捕捉例外が発生していた。
+
+```
+TypeError: Cannot read properties of undefined (reading 'ja')
+    at t (rx.js:113:20)
+    at updateRxModeDesc (rx.js:288:28)
+    at selectWordCategory (rx.js:278:5)
+```
+
+原因は69章（CALLSIGN/GENERAL→CONTEST/VOCABULARYの内部値リネーム）での対応漏れだった。`rx.js`/`tx.js`には、現在のモード説明文を単語種別に応じて切り替えるための翻訳辞書キー`modeDescWordPart_CALLSIGN`/`modeDescWordPart_GENERAL`が存在し、`t('modeDescWordPart_' + wordCategory)`という形で動的に参照していたが、69章では`wordCategory`が保持する値だけをリネームし、この辞書のキー名自体をリネームし忘れていた。そのため`wordCategory`が新名称（`CONTEST`/`VOCABULARY`）になった時点で、`modeDescWordPart_CONTEST`/`modeDescWordPart_VOCABULARY`という存在しないキーを参照することになり、`t()`が`undefined`を返し、直後の`.ja`/`.en`プロパティアクセスで例外が発生していた。
+
+`selectWordCategory()`は`updateRxModeDesc()`を呼んだ直後に`updateRxUrlState()`（URLへの反映・72章で追加したlocalStorage保存を含む）を呼ぶ順序になっていたため、この例外によって処理がそこで中断し、`updateRxUrlState()`が一度も実行されなくなっていた。これはページ読み込み直後の初期化処理（`updateRxModeDesc()`の初回呼び出し）でも同様に発生しており、モード説明文自体もHTML上のデフォルト文言のまま一切更新されていなかった（画面を見ただけでは「たまたま正しい文言が表示されている」ように見えてしまい、見た目からは気づきにくかった）。
+
+結果として、69章（commit `bd9f781`）の時点から、ロビー画面で単語種別タブを切り替える操作そのものが、URLへの反映はおろか画面の説明文更新も含めて事実上壊れていたことになる。69章〜72章での一連の「タブ保存できない」というご指摘は、ランキング画面側の別の問題（70章・71章）とは別に、ロビー画面側ではそもそもこの例外が原因で一切機能していなかったという、より根の深い話だった。
+
+### 対応
+
+`rx.js`/`tx.js`の翻訳辞書のキー名を実際の`wordCategory`の値に合わせて修正した。
+
+- `modeDescWordPart_CALLSIGN` → `modeDescWordPart_CONTEST`
+- `modeDescWordPart_GENERAL` → `modeDescWordPart_VOCABULARY`
+
+辞書の値（日本語・英語の文言）自体は変更していない。
+
+### 検証
+
+今回の反省を踏まえ、Playwrightのテストに`page.on('pageerror', ...)`によるコンソール例外の検出を追加した上で、以下を確認した。
+
+- 単語タブ**だけ**をクリックする（制限時間タブ等には一切触れない）という、今回ご指摘いただいた操作そのものを再現し、例外が発生しないこと、URLに`wordcat=VOCABULARY`等が正しく反映されること、画面のモード説明文も正しく「単語を受信せよ。」等に切り替わることを確認した。
+- 単語タブ・制限時間タブを切り替えてからリロードする、72章の一連のシナリオも引き続き問題なく動作することを再確認した。
+- rx.html/tx.htmlの両方で確認済み（rx-en.html/tx-en.htmlは同じJSを共用するため同様に修正される）。
+
+また、ユーザーの実際のChrome拡張機能経由でも、単語タブのみのクリックでURLが正しく変化することを直接確認した。
+
+---
+
+_最終更新: 2026-12-24（73章: ロビー画面で単語種別タブのURL保存が機能しなかった本当の原因（69章の対応漏れ）を修正）_
