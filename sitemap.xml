@@ -129,6 +129,22 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://jl1gix.com/morse-board.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/morse-board.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/morse-board-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/morse-board.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://jl1gix.com/morse-board-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/morse-board.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/morse-board-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/morse-board.html"/>
+    <changefreq>monthly</changefreq>
+    <priority>0.55</priority>
+  </url>
+  <url>
     <loc>https://jl1gix.com/profile.html</loc>
     <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/profile.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/profile-en.html"/>
