@@ -474,6 +474,14 @@
             gap: 10px;
             cursor: pointer;
         }
+        .setting-item.toggle-item { justify-content: space-between; }
+        .toggle-label-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
         .toggle-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
         .toggle-text {
             font-size: 0.78rem;
@@ -541,7 +549,7 @@
             grid-column: 1 / -1;
             display: flex;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
             gap: 14px;
             flex-wrap: wrap;
         }
@@ -691,7 +699,7 @@
         <!-- 単語種別タブ -->
         <div class="mode-tabs-label">▸ 単語種別</div>
         <div class="mode-tabs" id="wordcat-tabs">
-            <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 コールサイン</button>
+            <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CALLSIGN')">📡 コンテスト</button>
             <button class="mode-tab" id="wc-general" onclick="selectWordCategory('GENERAL')">🔤 単語</button>
         </div>
         <div id="mode-settings" style="position:relative;">
@@ -730,14 +738,18 @@
                     <div class="wpm-band-labels"><span>初心者</span><span>中級者</span><span>上級者</span></div>
                 </div>
                 <label class="setting-item toggle-item" for="beginner-mode-check">
-                    <span class="toggle-icon">🔰</span>
-                    <span class="toggle-text">初心者モード（送出中の文字のモールスをリアルタイム表示）</span>
+                    <span class="toggle-label-group">
+                        <span class="toggle-icon">🔰</span>
+                        <span class="toggle-text">初心者モード（送出中の文字のモールスをリアルタイム表示）</span>
+                    </span>
                     <input type="checkbox" id="beginner-mode-check" onchange="updateRxUrlState()">
                     <span class="toggle-switch"></span>
                 </label>
                 <label class="setting-item toggle-item" for="oneshot-mode-check">
-                    <span class="toggle-icon">⚡</span>
-                    <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                    <span class="toggle-label-group">
+                        <span class="toggle-icon">⚡</span>
+                        <span class="toggle-text">一発勝負（ミスで即終了）</span>
+                    </span>
                     <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
                     <span class="toggle-switch"></span>
                 </label>
