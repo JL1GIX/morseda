@@ -688,6 +688,10 @@ function changePage(delta) {
     const wordcatParam = params.get('wordcat');
     let savedWordCat = null;
     try { savedWordCat = localStorage.getItem(RANK_STORAGE_WORDCAT); } catch (e) {}
+    // 69章の改称前（CALLSIGN/GENERAL）にlocalStorageへ保存された値も引き続き復元できるよう、
+    // 読み込み時のみ新名称へ読み替える（保存は常に新名称で行われるため、書き込み側の変更は不要）。
+    if (savedWordCat === 'CALLSIGN') savedWordCat = 'CONTEST';
+    else if (savedWordCat === 'GENERAL') savedWordCat = 'VOCABULARY';
     if (wordcatParam === 'CONTEST' || wordcatParam === 'VOCABULARY') {
         currentWordCat = wordcatParam;
     } else if (isReturning && (savedWordCat === 'CONTEST' || savedWordCat === 'VOCABULARY')) {
