@@ -367,6 +367,7 @@
 
     <div class="ranking-nav-links">
         <a id="nav-today-link" href="ranking-today.html">📅 今日のランキング</a>
+        <a id="nav-yesterday-link" href="ranking-yesterday.html">📅 昨日のランキング</a>
     </div>
 
     <div id="hl-search-status" class="status-msg" style="display:none; font-size:0.72rem; opacity:0.8; padding:4px 0 0;">🔍 自分の記録を探しています…</div>
@@ -572,6 +573,8 @@ function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
     const todayLink = document.getElementById('nav-today-link');
     if (todayLink) todayLink.href = 'ranking-today.html' + qs;
+    const yesterdayLink = document.getElementById('nav-yesterday-link');
+    if (yesterdayLink) yesterdayLink.href = 'ranking-yesterday.html' + qs;
 }
 
 function updateUrlState() {

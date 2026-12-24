@@ -384,6 +384,7 @@
 
     <div class="ranking-nav-links">
         <a id="nav-alltime-link" href="ranking.html">🏆 全期間ランキング</a>
+        <a id="nav-yesterday-link" href="ranking-yesterday.html">📅 昨日のランキング</a>
     </div>
 
     <div id="ranking-body">
@@ -603,6 +604,8 @@ function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
     const alltimeLink = document.getElementById('nav-alltime-link');
     if (alltimeLink) alltimeLink.href = 'ranking.html' + qs;
+    const yesterdayLink = document.getElementById('nav-yesterday-link');
+    if (yesterdayLink) yesterdayLink.href = 'ranking-yesterday.html' + qs;
 }
 
 function updateUrlState() {

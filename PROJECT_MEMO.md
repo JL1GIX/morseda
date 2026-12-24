@@ -1970,4 +1970,34 @@ PROJECT_MEMO.mdに「既に提供済み・検証済みなのでそのまま使�
 
 ---
 
-_最終更新: 2026-12-24（61章【訂正】: モールス符号表の語呂合わせを、誤って自作したものから熊谷さん提供の本来のリストに差し替え）_
+## 62. 「昨日のランキング」ページを実装 (2026-12-24)
+
+熊谷さんより「昨日のランキングも実装しておいて」とのご依頼。既存の「今日のランキング」(`ranking-today.html`/`-en.html`)と全く同じ構造・仕組みを使い、「昨日」版を追加した。
+
+### 実装内容
+
+`ranking-today.html`/`-en.html`の集計ロジックは、もともと`DAY_OFFSET`という定数1つで対象日をずらせる設計になっていた（`const DAY_OFFSET = 0; // 0 = 今日`）。これを`-1`に変えるだけで「昨日」の集計に切り替わるため、新規ファイル`ranking-yesterday.html`/`ranking-yesterday-en.html`を`ranking-today.html`/`-en.html`から複製し、以下を変更して作成した。
+
+- `DAY_OFFSET`を`-1`に変更
+- タイトル・meta・見出し・空データ時のメッセージなど、「今日」表記を全て「昨日」に変更
+- canonical/og:url/hreflangを`ranking-yesterday.html`系に変更
+- ページ内ナビリンクを「🏆 全期間ランキング」「📅 今日のランキング」の2本に変更（今日ページ側は「🏆 全期間ランキング」「📅 昨日のランキング」のまま）
+- 言語切替ボタンのリンク先を`ranking-yesterday-en.html`に変更
+
+既存3ページ（`ranking.html`/`-en.html`、`ranking-today.html`/`-en.html`）にも「📅 昨日のランキング」へのナビリンクを追加し、`updateNavLinkHrefs()`でモード・分数・単語種別の選択状態を引き継いだURL（`?mode=...&time=...&wordcat=...`）になるようにした。これにより、全期間・今日・昨日の3ページ間をタブ選択状態を保ったまま行き来できる。
+
+キーボードショートカット（1/3/5キーで制限時間、R/Tキーで受信/送信、C/Vキーで単語種別）は`ranking-today.html`のスクリプトをそのまま流用しているため、`ranking-yesterday.html`でも変更なく動作する。
+
+`how-to-use.html`/`-en.html`のランキング画面タブの説明文に「📅 昨日のランキング」/"📅 Yesterday's Ranking"を追記した。
+
+`sitemap.xml`に`ranking-yesterday.html`/`-en.html`の2件を追加。あわせて、以前から残っていた廃止済みページ（お遊びモード関連の`asobi.html`/`asobi-en.html`/`ranking-asobi*.html`4件、および`free.html`/`free-en.html`）への参照8件が`sitemap.xml`に残存していたのを見つけたため、ついでに削除した（実ファイルが存在しないことを確認済み）。
+
+### 検証
+
+- `ranking.html`/`-en.html`/`ranking-today.html`/`-en.html`/`ranking-yesterday.html`/`-en.html`の6ファイルについて、div/a/buttonタグのバランス確認、`<script>`内JSの構文チェック（`new Function()`）を実施し、いずれも問題なし。
+- `sitemap.xml`をXMLパーサーで読み込み、整形式であることを確認。
+- クラウド環境にPlaywrightでテスト用サーバーを立て、APIレスポンスを疑似データ（「今日」の日付のスコアと「昨日」の日付のスコアを1件ずつ）でモックして動作確認。`ranking-yesterday.html`では昨日の日付が正しく表示され、昨日のスコアのみが一覧に出て今日のスコアは出ないこと、`ranking-today.html`では逆に今日のスコアのみが出ることを確認。`ranking-yesterday.html`上でV/T/R/3キーのショートカットが正しく反応すること、各ページのナビリンクのhrefがタブ状態を引き継いで正しいURLになっていることも確認済み。
+
+---
+
+_最終更新: 2026-12-24（62章: 「昨日のランキング」ページを実装）_

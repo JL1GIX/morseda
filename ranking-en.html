@@ -367,6 +367,7 @@
 
     <div class="ranking-nav-links">
         <a id="nav-today-link" href="ranking-today-en.html">📅 Today's Ranking</a>
+        <a id="nav-yesterday-link" href="ranking-yesterday-en.html">📅 Yesterday's Ranking</a>
     </div>
 
     <div id="hl-search-status" class="status-msg" style="display:none; font-size:0.72rem; opacity:0.8; padding:4px 0 0;">🔍 Looking for your score…</div>
@@ -573,6 +574,8 @@ function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
     const todayLink = document.getElementById('nav-today-link');
     if (todayLink) todayLink.href = 'ranking-today-en.html' + qs;
+    const yesterdayLink = document.getElementById('nav-yesterday-link');
+    if (yesterdayLink) yesterdayLink.href = 'ranking-yesterday-en.html' + qs;
 }
 
 function updateUrlState() {

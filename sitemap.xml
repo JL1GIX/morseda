@@ -49,22 +49,6 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://jl1gix.com/asobi.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/asobi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/asobi-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/asobi.html"/>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
-  </url>
-  <url>
-    <loc>https://jl1gix.com/asobi-en.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/asobi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/asobi-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/asobi.html"/>
-    <changefreq>weekly</changefreq>
-    <priority>0.75</priority>
-  </url>
-  <url>
     <loc>https://jl1gix.com/how-to-use.html</loc>
     <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/how-to-use.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/how-to-use-en.html"/>
@@ -113,36 +97,20 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://jl1gix.com/ranking-asobi.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-asobi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-asobi-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-asobi.html"/>
+    <loc>https://jl1gix.com/ranking-yesterday.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-yesterday.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-yesterday-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-yesterday.html"/>
     <changefreq>daily</changefreq>
-    <priority>0.5</priority>
+    <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://jl1gix.com/ranking-asobi-en.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-asobi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-asobi-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-asobi.html"/>
+    <loc>https://jl1gix.com/ranking-yesterday-en.html</loc>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-yesterday.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-yesterday-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-yesterday.html"/>
     <changefreq>daily</changefreq>
-    <priority>0.45</priority>
-  </url>
-  <url>
-    <loc>https://jl1gix.com/ranking-asobi-today.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-asobi-today.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-asobi-today-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-asobi-today.html"/>
-    <changefreq>daily</changefreq>
-    <priority>0.4</priority>
-  </url>
-  <url>
-    <loc>https://jl1gix.com/ranking-asobi-today-en.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/ranking-asobi-today.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/ranking-asobi-today-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/ranking-asobi-today.html"/>
-    <changefreq>daily</changefreq>
-    <priority>0.4</priority>
+    <priority>0.55</priority>
   </url>
   <url>
     <loc>https://jl1gix.com/morse-table.html</loc>
@@ -157,22 +125,6 @@
     <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/morse-table.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/morse-table-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/morse-table.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://jl1gix.com/free.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/free.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/free-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/free.html"/>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://jl1gix.com/free-en.html</loc>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://jl1gix.com/free.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://jl1gix.com/free-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://jl1gix.com/free.html"/>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

@@ -384,6 +384,7 @@
 
     <div class="ranking-nav-links">
         <a id="nav-alltime-link" href="/ranking-en.html">🏆 All-Time Ranking</a>
+        <a id="nav-yesterday-link" href="/ranking-yesterday-en.html">📅 Yesterday's Ranking</a>
     </div>
 
     <div id="ranking-body">
@@ -603,6 +604,8 @@ function updateNavLinkHrefs() {
     const qs = `?mode=${currentMode}&time=${currentMinutes}&wordcat=${currentWordCat}`;
     const alltimeLink = document.getElementById('nav-alltime-link');
     if (alltimeLink) alltimeLink.href = '/ranking-en.html' + qs;
+    const yesterdayLink = document.getElementById('nav-yesterday-link');
+    if (yesterdayLink) yesterdayLink.href = '/ranking-yesterday-en.html' + qs;
 }
 
 function updateUrlState() {
