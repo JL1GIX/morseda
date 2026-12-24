@@ -2145,4 +2145,31 @@ PROJECT_MEMO.mdに「既に提供済み・検証済みなのでそのまま使�
 
 ---
 
-_最終更新: 2026-12-24（70章: 69章の改称によるlocalStorage復元の退行を修正）_
+## 71. 「タブ保存できない」再現調査：今日/昨日のランキングに限って存在した根本原因を特定・修正 (2026-12-24)
+
+70章の対応後も熊谷さんより「タブ保存できないんだけどもう一回ちゃんとチェックして」とのご指摘があり、思い込みで済ませず実際にPlaywrightで複数ページ・複数シナリオを再現検証した。その結果、**69章・70章とは無関係の、もっと古くからある別のバグ**が「今日のランキング」「昨日のランキング」（`ranking-today.html`/`-en`、`ranking-yesterday.html`/`-en`の4ファイル）に限って存在することが判明した（「全期間」の`ranking.html`/`-en`には存在しない）。
+
+### 原因
+
+`ranking.html`は、ページ読み込み時（初期化処理）ではURL（アドレスバー）を書き換えず、`saveRankingTabState()`（localStorageへの保存）と`updateNavLinkHrefs()`（ナビゲーションリンクの更新）だけを行い、実際にユーザーがタブをクリックした時だけ`updateUrlState()`（`history.replaceState`によるURL書き換えを含む）を呼ぶ設計になっている。
+
+一方、`ranking-today.html`/`ranking-yesterday.html`（JA/EN計4ファイル）は、初期化処理の中で**無条件に**`updateUrlState()`を呼んでおり、何もタブを操作していない、単なる素のリンクからの初回アクセス時点でも`history.replaceState`でURLが書き換えられてしまっていた。
+
+ここに、既存の`isReturningVisit()`（`performance.getEntriesByType('navigation')[0].type`が`reload`または`back_forward`の時だけtrueを返す）という仕組みが組み合わさることで問題が起きる。素のリンクからの初回アクセスは`isReturningVisit()`がfalseになるため、localStorageに保存済みの単語種別は復元されずデフォルト（コンテスト）になる。そのデフォルト値が、直後の無条件`updateUrlState()`呼び出しによってURLに`?wordcat=CONTEST`として確定的に書き込まれてしまう。その後ユーザーがページをリロードしても、URLに既に明示的な`wordcat=CONTEST`が載っているため、`wordcatParam`が優先されlocalStorageの値（本来のユーザーの選択）が二度と参照されなくなる——という形で、実質的に「単語種別タブだけ保存されない」という症状になっていた。69章・70章の改称作業とは無関係に、これらのページが作られた当初から存在していた不具合であり、たまたま69章の内部値変更の検証中に再現条件が揃って顕在化したものと考えられる。
+
+### 対応
+
+`ranking-today.html`/`ranking-today-en.html`/`ranking-yesterday.html`/`ranking-yesterday-en.html`の初期化処理の末尾を、`ranking.html`と同じ設計に合わせて、`updateUrlState()`の呼び出しを`saveRankingTabState(); updateNavLinkHrefs();`という非破壊的な部分だけの呼び出しに置き換えた（`history.replaceState`を呼ばないようにした）。タブを実際にクリックした際の`switchMode()`/`switchMinutes()`/`selectWordCat()`は従来通り`updateUrlState()`を呼ぶため、ユーザー操作によるURL更新（他のページへの遷移やブックマーク用途）には影響しない。
+
+### 検証
+
+4ファイルのインラインスクリプトの構文チェックを実施し問題なし。Playwrightで、ブラウザコンテキストを完全に分離した状態で以下の2シナリオを確認した。
+
+- 69章以前の旧い値（`GENERAL`）が既にlocalStorageに保存された状態を模して素のリンクからアクセス→修正前はURLに`wordcat=CONTEST`が焼き付き、以後リロードしても単語タブが復元されなかったが、修正後は正しく「単語」（Vocabulary）タブが復元されることを確認。
+- 素のリンクからアクセスして「単語」タブをクリックしてからリロードする、通常の利用フローも引き続き問題なく動作することを確認（今回の修正が正常系を壊していないことの確認）。
+
+同じ検証を「全期間」の`ranking.html`/`-en`でも改めて実施し、両シナリオとも元から問題なく動作していることを再確認した。
+
+---
+
+_最終更新: 2026-12-24（71章: 今日/昨日のランキングに限って存在したタブ保存の根本原因を特定・修正）_

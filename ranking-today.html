@@ -699,7 +699,14 @@ function changePage(delta) {
     }
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
-    updateUrlState();
+    // ページ読み込み直後はURLを書き換えない（updateUrlState()のhistory.replaceStateを呼ばない）。
+    // 初回の素のリンクアクセスはisReturningVisit()がfalseになりデフォルト値になるため、ここで
+    // URLに書き戻してしまうと、以後のリロードでそのデフォルト値がURL上で確定してしまい、
+    // localStorageに保存された本来のタブ状態が二度と復元されなくなる（ranking.htmlは元々
+    // この書き戻しをしておらず、タブを実際にクリックした時だけupdateUrlState()でURLを更新する
+    // 設計になっているため、それに合わせる）。
+    saveRankingTabState();
+    updateNavLinkHrefs();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 })();
 // #lang-switch-btn はこのインラインスクリプトより後（HTML末尾付近）に書かれているため、
