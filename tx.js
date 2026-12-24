@@ -80,8 +80,8 @@ const I18N = {
     errDotConflict:      { ja: '短点と同じキーは設定できません', en: 'Cannot use the same key as Dot' },
     startHintMorseBoard: { ja: '（・　ー）打鍵でスタート', en: 'Key (・ ー) to start' },
     startHintKey:        { ja: 'キーでスタート', en: 'Press a key to start' },
-    modeDescWordPart_CALLSIGN: { ja: 'コールサインとRSTが表示される。', en: 'A callsign and RST report are shown.' },
-    modeDescWordPart_GENERAL:   { ja: '単語が表示される。', en: 'An English word is shown.' },
+    modeDescWordPart_CONTEST: { ja: 'コールサインとRSTが表示される。', en: 'A callsign and RST report are shown.' },
+    modeDescWordPart_VOCABULARY:   { ja: '単語が表示される。', en: 'An English word is shown.' },
     modeDescMorseBoard: (wordPart) => ({
         ja: `${wordPart}<br>Morse BoardをPCに接続し、表示された文字をパドルで入力。<br>キーボードとして入力された文字を、そのまま解答として判定します。`,
         en: `${wordPart}<br>Connect a Morse Board to your PC and key the displayed characters on the paddle.<br>Characters received as keyboard input are judged directly as your answer.`

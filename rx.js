@@ -80,11 +80,11 @@ function normalizeRstPrefix(str) {
 const LANG = (document.documentElement.lang === 'en') ? 'en' : 'ja';
 const I18N = {
     listening:   { ja: '受信中...', en: 'RECEIVING...' },
-    modeDescWordPart_CALLSIGN: {
+    modeDescWordPart_CONTEST: {
         ja: 'コールサインとRSTを交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
         en: 'Copy an alternating callsign and RST report.<br>Press Enter to judge. Copy accurately.'
     },
-    modeDescWordPart_GENERAL: {
+    modeDescWordPart_VOCABULARY: {
         ja: '単語を受信せよ。<br>Enterで判定。正確にコピーせよ。',
         en: 'Copy the word that is sent.<br>Press Enter to judge. Copy accurately.'
     },
