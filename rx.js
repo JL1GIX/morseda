@@ -910,9 +910,9 @@ document.addEventListener('keydown', (e) => {
             }
             return;
         }
-        // ロビー画面: Tキーで音声チェック(SOSループ)のON/OFFを切り替える
+        // ロビー画面: Cキーで音声チェック(SOSループ)のON/OFFを切り替える
         // （チェックボックスをクリックした場合と全く同じ処理:onchangeハンドラ toggleSosCheck を呼ぶ）
-        if (!typing && e.key.toUpperCase() === 'T') {
+        if (!typing && e.key.toUpperCase() === 'C') {
             e.preventDefault();
             const audioCheckBox = document.getElementById('audio-check');
             if (audioCheckBox) {
