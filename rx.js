@@ -900,7 +900,7 @@ document.addEventListener('keydown', (e) => {
             return;
         }
         // ロビー画面: 1/3/5キーで制限時間タブ（1分/3分/5分）を切り替える
-        // （ランキング画面の同種のショートカットと同じ仕組み。受信モードはMorse Board非対応のため通常のキー入力のみ）
+        // （ランキング画面の同種のショートカットと同じ仕組み。Morse Boardで対応する符号を打鍵した場合も同じキー入力として届く）
         if (!typing && (e.key === '1' || e.key === '3' || e.key === '5')) {
             const seconds = { '1': '60', '3': '180', '5': '300' }[e.key];
             const timeBtn = document.querySelector(`#time-tabs .time-tab[data-value="${seconds}"]`);
@@ -965,8 +965,9 @@ document.addEventListener('keydown', (e) => {
     // リザルト画面: Escキーでロビーへ戻る（制御キーなので入力中でも常に有効）
     const resultScreen = document.getElementById('result-screen');
     if (resultScreen && !resultScreen.classList.contains('hidden')) {
-        // 「/」キーでニックネーム入力欄へフォーカス（受信モードにMorse Boardはないため、
-        // 確定は常に「設定する」ボタンかEnterキーのみ。再度「/」を押しても何もしない）
+        // 「/」キーでニックネーム入力欄へフォーカス（Morse Boardで/を打鍵した場合も同じキー入力として届く）。
+        // 送信モードにある「フォーカス済みの状態でもう一度打鍵すると確定」機能は受信モードには無いため、
+        // 確定は常に「設定する」ボタンかEnterキーのみ
         if (e.key === '/') {
             const nicknameInput = document.getElementById('nickname-input');
             const regArea = document.getElementById('score-reg-area');
@@ -979,7 +980,7 @@ document.addEventListener('keydown', (e) => {
             }
         }
         // リザルト画面: Sキーで、今プレイした制限時間（スコア登録済みならhlパラメータも含めて）の
-        // 受信モードランキング画面へ（受信モードはMorse Board非対応のため通常のキー入力のみ）。
+        // 受信モードランキング画面へ（Morse BoardでSを打鍵した場合も同じキー入力として届く）。
         if (!typing && e.key.toUpperCase() === 'S') {
             e.preventDefault();
             const minutes = Math.round(initialSeconds / 60);
