@@ -2543,5 +2543,51 @@ Morse Boardが「符号をデバイス内部でデコードしてキーボード
 Playwrightで実際にrx.htmlを開き、Cキー押下で`#audio-check`チェックボックスがトグルされる
 こと、旧キーのTキーを押してもチェックボックスの状態が変化しないこと、JSエラーが発生しない
 ことを確認した。
+## 81. 受信モードロビー画面、英語版で説明文と音声チェックトグルが重なる不具合を修正 (2026-12-27)
 
-_最終更新: 2026-12-27（80章: 受信モードの音声チェックトグルのショートカットをTからCに変更）_
+### ユーザー報告
+
+「英語版にて、受信モードロビー画面の説明書きと音声チェックのボタンのところが被っちゃって
+文字がよく見えていない箇所がある」との報告。
+
+### 原因調査
+
+Playwrightで実際にrx-en.html・rx.htmlを開き、`#audio-check-item`（右上の「🔊 Audio Check」
+トグル）と`#mode-description`（モード説明文）の実際の描画位置をbounding boxで測定した。
+
+`#audio-check-item`は`#mode-settings`(position:relative)を基準に`position:absolute; top:0;
+right:0`で配置されている。一方、説明文を囲む`.mode-desc-row`には間隔を空けるための
+`margin: 15px 0;`（画面高さ1089px以下では`margin: 12px 0 8px !important;`）が設定されていた。
+
+しかし`#mode-settings`自体にpadding/borderが無いため、`.mode-desc-row`の上マージンは
+CSSの仕様通り親要素の外側へ「マージン相殺(collapse)」してしまい、実際には全く間隔が
+空いていなかった（実測で`.mode-desc-row`と`#audio-check-item`が完全に同じY座標から
+描画されていることを確認）。
+
+この構造自体はJA版・EN版で共通の問題だったが、日本語の説明文1行目は短く折り返されるため
+視覚的に重ならず、英語の説明文（"Copy an alternating Japanese callsign and Japan-style
+exchange (599 + prefecture number + power category)."）は1行目が長いため、実際にトグルの
+下に文字が隠れて読みにくくなっていた。スマホ版(700px以下)は既に`#audio-check-item`を
+`position:static`に変える別の対応で回避されていたため、この不具合はデスクトップ幅でのみ
+発生していた。
+
+### 修正内容
+
+- `rx.html` / `rx-en.html` 共通：
+  - `.mode-desc-row`の上方向の間隔指定を、相殺されてしまう`margin-top`から、相殺されない
+    `padding-top`に変更。あわせて`#audio-check-item`の実測の高さ(約22px)を確実に上回る
+    `26px`を確保するようにした（見た目の間隔は元の意図とほぼ同じで、確実に効くようにした
+    だけ）。
+  - 画面高さ1089px以下の調整用メディアクエリ側の`.mode-desc-row`も同様に
+    `padding-top: 26px !important;`に変更。
+  - JA版・EN版は同一のCSS構造を持つため、日本語の説明文では顕在化していなかった同じ不具合が
+    将来（説明文の変更や別言語追加等で）再発しないよう、両方のファイルに同じ修正を適用した。
+
+### 検証
+
+Playwrightでデスクトップ幅(1280×900)・スマホ幅(390×844)それぞれでrx-en.htmlをスクリーン
+ショット撮影し、Audio Checkトグルと説明文が重ならず、間隔を保って表示されることを目視で
+確認した。`getBoundingClientRect()`による実測でも、修正後は`#mode-description`の開始Y座標が
+`#audio-check-item`の終了Y座標より確実に下にあることを確認済み。
+
+_最終更新: 2026-12-27（81章: 受信モードロビー画面の説明文と音声チェックトグルの重なりを修正）_
