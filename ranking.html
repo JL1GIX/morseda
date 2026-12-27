@@ -355,7 +355,8 @@
     </div>
 
     <div class="mode-tabs" id="wordcat-tabs" style="gap:6px; margin-top:-8px;">
-        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CONTEST')" style="font-size:0.75rem; padding:6px 0;">📡 コンテスト</button>
+        <button class="mode-tab active" id="wc-callsign" onclick="selectWordCat('CONTEST')" style="font-size:0.75rem; padding:6px 0;">📡 コンテスト（国内）</button>
+        <button class="mode-tab" id="wc-dx" onclick="selectWordCat('CONTEST_DX')" style="font-size:0.75rem; padding:6px 0;">🌐 コンテスト（海外）</button>
         <button class="mode-tab" id="wc-general" onclick="selectWordCat('VOCABULARY')" style="font-size:0.75rem; padding:6px 0;">🔤 単語</button>
     </div>
 
@@ -431,6 +432,7 @@ let highlightSearchToken = 0;
 // 単語種別(コールサイン/単語)を反映した実際のAPIバケットキー。
 function apiModeKey(mode, wordcat) {
     if (wordcat === 'VOCABULARY') return mode + '_GENERAL';
+    if (wordcat === 'CONTEST_DX') return mode + '_DX';
     return mode;
 }
 
@@ -602,12 +604,13 @@ function switchMode(mode) {
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
+    document.getElementById('wc-dx').classList.toggle('active', currentWordCat === 'CONTEST_DX');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, 1, currentWordCat);
 }
 
-// 単語種別タブ（コールサイン/単語）のクリック処理。
+// 単語種別タブ（コンテスト国内/コンテスト海外/単語）のクリック処理。
 function selectWordCat(cat) {
     currentWordCat = cat;
     currentPage = 1;
@@ -615,6 +618,7 @@ function selectWordCat(cat) {
     const statusEl2 = document.getElementById('hl-search-status');
     if (statusEl2) statusEl2.style.display = 'none';
     document.getElementById('wc-callsign').classList.toggle('active', cat === 'CONTEST');
+    document.getElementById('wc-dx').classList.toggle('active', cat === 'CONTEST_DX');
     document.getElementById('wc-general').classList.toggle('active', cat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, 1, currentWordCat);
@@ -678,12 +682,14 @@ function changePage(delta) {
     // 読み込み時のみ新名称へ読み替える（保存は常に新名称で行われるため、書き込み側の変更は不要）。
     if (savedWordCat === 'CALLSIGN') savedWordCat = 'CONTEST';
     else if (savedWordCat === 'GENERAL') savedWordCat = 'VOCABULARY';
-    if (wordcatParam === 'CONTEST' || wordcatParam === 'VOCABULARY') {
+    const VALID_WORDCATS = ['CONTEST', 'CONTEST_DX', 'VOCABULARY'];
+    if (VALID_WORDCATS.includes(wordcatParam)) {
         currentWordCat = wordcatParam;
-    } else if (isReturning && (savedWordCat === 'CONTEST' || savedWordCat === 'VOCABULARY')) {
+    } else if (isReturning && VALID_WORDCATS.includes(savedWordCat)) {
         currentWordCat = savedWordCat;
     }
     document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
+    document.getElementById('wc-dx').classList.toggle('active', currentWordCat === 'CONTEST_DX');
     document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     saveRankingTabState();
     updateNavLinkHrefs();
@@ -721,9 +727,12 @@ document.addEventListener('keydown', (e) => {
     } else if (k === 'T') {
         e.preventDefault();
         switchMode('TX');
-    } else if (k === 'C') {
+    } else if (k === 'J') {
         e.preventDefault();
         selectWordCat('CONTEST');
+    } else if (k === 'W') {
+        e.preventDefault();
+        selectWordCat('CONTEST_DX');
     } else if (k === 'V') {
         e.preventDefault();
         selectWordCat('VOCABULARY');

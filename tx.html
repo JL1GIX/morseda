@@ -889,7 +889,8 @@
             <!-- 単語種別タブ -->
             <div class="mode-tabs-label">▸ 単語種別</div>
             <div class="mode-tabs" id="wordcat-tabs">
-                <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CONTEST')">📡 コンテスト</button>
+                <button class="mode-tab active" id="wc-callsign" onclick="selectWordCategory('CONTEST')">📡 コンテスト（国内）</button>
+                <button class="mode-tab" id="wc-dx" onclick="selectWordCategory('CONTEST_DX')">🌐 コンテスト（海外）</button>
                 <button class="mode-tab" id="wc-general" onclick="selectWordCategory('VOCABULARY')">🔤 単語</button>
             </div>
             <!-- モード説明 + キー設定ボタン -->
@@ -938,16 +939,6 @@
                             <span class="toggle-text">一発勝負（ミスで即終了）</span>
                         </span>
                         <input type="checkbox" id="oneshot-mode-check" onchange="setOneshotMode(this.checked)">
-                        <span class="toggle-switch"></span>
-                    </span>
-                </label>
-                <label class="setting-item toggle-item" for="worldwide-mode-check">
-                    <span class="toggle-row-inner">
-                        <span class="toggle-label-group">
-                            <span class="toggle-icon">🌍</span>
-                            <span class="toggle-text">世界基準のコールサイン（コンテストのみ・世界各国のコールサイン＋RST+CQゾーン）</span>
-                        </span>
-                        <input type="checkbox" id="worldwide-mode-check" onchange="updateTxUrlState()">
                         <span class="toggle-switch"></span>
                     </span>
                 </label>

@@ -81,8 +81,12 @@ const LANG = (document.documentElement.lang === 'en') ? 'en' : 'ja';
 const I18N = {
     listening:   { ja: '受信中...', en: 'RECEIVING...' },
     modeDescWordPart_CONTEST: {
-        ja: 'コールサインとRSTを交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
-        en: 'Copy an alternating callsign and RST report.<br>Press Enter to judge. Copy accurately.'
+        ja: '日本国内のコールサインとRST(エリア番号+電力区分)を交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
+        en: 'Copy an alternating Japanese callsign and Japan-style exchange (599 + prefecture number + power category).<br>Press Enter to judge. Copy accurately.'
+    },
+    modeDescWordPart_CONTEST_DX: {
+        ja: '世界各国のコールサインとRST(CQゾーン)を交互に受信せよ。<br>Enterで判定。正確にコピーせよ。',
+        en: 'Copy an alternating international callsign and CQWW-style exchange (RST + CQ zone).<br>Press Enter to judge. Copy accurately.'
     },
     modeDescWordPart_VOCABULARY: {
         ja: '単語を受信せよ。<br>Enterで判定。正確にコピーせよ。',
@@ -162,13 +166,13 @@ let isWaitingNext = false, nextType = 'CALLSIGN';
 let currentWordIsCallsign = true; // 現在のcurrentWordがコールサインかどうか（カットナンバーはコンテストナンバーのみに適用）
 let DOT_TIME = 1.2 / 15; // 15 WPM default
 let beginnerMode = false;
-let worldwideMode = false; // 「🌍 世界基準のコールサイン」設定（英語版では常にtrue相当で扱う）
 // oneshotMode: 一発勝負(ミスで即終了)。全モード共通のトグル。
 let oneshotMode = false;
 let gameStartTimer = null;
 const gameMode = 'RX';
-// wordCategory: 'CONTEST' | 'VOCABULARY'（送信モードと同じ単語種別の概念。URL/表示用の内部値であり、
-// バックエンドのスコア保存キー生成（getScoreModeKey）は従来通りの文字列に変換されるため、過去のランキングデータに影響しない）
+// wordCategory: 'CONTEST'(国内コンテスト) | 'CONTEST_DX'(海外コンテスト) | 'VOCABULARY'（送信モードと同じ単語種別の
+// 概念。URL/表示用の内部値であり、バックエンドのスコア保存キー生成（getScoreModeKey）は従来通りの文字列に
+// 変換されるため、過去のランキングデータに影響しない）
 let wordCategory = 'CONTEST';
 // Scope state
 let scopeRunning = false;
@@ -217,7 +221,7 @@ function generateJapanRST() {
 }
 
 // ── 世界基準コールサイン/コンテストナンバー(CQ World-Wide DX Contest方式) ────────────
-// 英語版では常に、日本語版では「🌍 世界基準のコールサイン」設定がONの場合に、
+// 「コンテスト（海外）」タブ(wordCategory === 'CONTEST_DX')選択時に、日本語版・英語版を問わず、
 // 日本に限らず世界各国の局を模したコールサイン・交換ナンバー(RST+CQゾーン)を生成する。
 // 参考: https://cqww.com/ (CQ World-Wide DX Contest)。
 // 各国の重みは実際のアマチュア無線局数(2024年版ランキング、出典:
@@ -225,33 +229,46 @@ function generateJapanRST() {
 // 局数そのままの比率だと日本・米国だけで7割以上を占めてミックス感が薄れてしまうため、
 // 平方根で緩和しつつ、実際の規模感の大小関係(日本・米国が多く、他国が続く)は保っている。
 // プレフィックスは https://en.wikipedia.org/wiki/ITU_prefix 等で裏取りした代表的なもの。
+// zone: その国のCQゾーン(単一ゾーンの国)。zoneByDigit: 複数ゾーンにまたがる国(USA/カナダ/ロシア/
+// オーストラリア)で、コールサイン中の地域番号(桁)ごとの実際のCQゾーン対応(出典:
+// https://www.mapability.com/ei8ic/contest/cqz.php )。これにより、コールサインとRSTのCQゾーンが
+// 矛盾しないようにしている(以前はコールサインの国と無関係にCQゾーンを完全ランダム生成していたため、
+// 例えば日本のコールサインに北米のゾーンが付くなどの矛盾があった)。
 const WORLDWIDE_PREFIX_POOL = [
-    { prefixes: ['W','K','N','AA','AC','AE'],              weight: 88 }, // USA（約78.0万局）
-    { prefixes: ['HS'],                                     weight: 38 }, // Thailand（約14.1万局）
-    { prefixes: ['HL'],                                     weight: 38 }, // South Korea（約14.1万局）
-    { prefixes: ['DL','DK','DJ','DF','DG','DH','DO'],       weight: 28 }, // Germany（約8.0万局）
-    { prefixes: ['BV','BM','BX'],                           weight: 26 }, // Taiwan（約6.9万局）
-    { prefixes: ['EA'],                                     weight: 24 }, // Spain（約5.9万局）
-    { prefixes: ['G','M'],                                  weight: 24 }, // UK（約5.8万局）
-    { prefixes: ['VE','VA'],                                weight: 21 }, // Canada（約4.4万局）
-    { prefixes: ['R','UA','RA','RK','RN','RU','RW','RZ'],   weight: 19 }, // Russia（約3.8万局）
-    { prefixes: ['PY','PP','PU'],                           weight: 18 }, // Brazil（約3.2万局）
-    { prefixes: ['I','IK','IZ','IW','IU'],                  weight: 17 }, // Italy（約3.0万局）
-    { prefixes: ['YB','YC','YD'],                           weight: 17 }, // Indonesia（約2.8万局）
-    { prefixes: ['F'],                                      weight: 14 }, // France（約1.9万局）
-    { prefixes: ['UR','UT','UX','UY'],                      weight: 13 }, // Ukraine（約1.7万局）
-    { prefixes: ['LU','LW'],                                weight: 13 }, // Argentina（約1.7万局）
-    { prefixes: ['SP','SQ','SN'],                           weight: 13 }, // Poland（約1.6万局）
-    { prefixes: ['VK'],                                     weight: 12 }, // Australia（約1.5万局）
-    { prefixes: ['PA','PE','PD'],                           weight: 12 }, // Netherlands（約1.5万局）
+    { prefixes: ['W','K','N','AA','AC','AE'],              weight: 88, zoneByDigit: {'0':4,'1':5,'2':5,'3':5,'4':5,'5':4,'6':3,'7':3,'8':4,'9':4} }, // USA（約78.0万局）
+    { prefixes: ['HS'],                                     weight: 38, zone: 26 }, // Thailand（約14.1万局）
+    { prefixes: ['HL'],                                     weight: 38, zone: 25 }, // South Korea（約14.1万局）
+    { prefixes: ['DL','DK','DJ','DF','DG','DH','DO'],       weight: 28, zone: 14 }, // Germany（約8.0万局）
+    { prefixes: ['BV','BM','BX'],                           weight: 26, zone: 24 }, // Taiwan（約6.9万局）
+    { prefixes: ['EA'],                                     weight: 24, zone: 14 }, // Spain（約5.9万局）
+    { prefixes: ['G','M'],                                  weight: 24, zone: 14 }, // UK（約5.8万局）
+    { prefixes: ['VE','VA'],                                weight: 21, zoneByDigit: {'0':4,'1':5,'2':5,'3':4,'4':4,'5':4,'6':4,'7':3,'8':4,'9':5} }, // Canada（約4.4万局）
+    { prefixes: ['R','UA','RA','RK','RN','RU','RW','RZ'],   weight: 19, zoneByDigit: {'0':19,'1':16,'2':16,'3':16,'4':16,'5':16,'6':16,'7':16,'8':16,'9':17} }, // Russia（約3.8万局）
+    { prefixes: ['PY','PP','PU'],                           weight: 18, zone: 11 }, // Brazil（約3.2万局）
+    { prefixes: ['I','IK','IZ','IW','IU'],                  weight: 17, zone: 15 }, // Italy（約3.0万局）
+    { prefixes: ['YB','YC','YD'],                           weight: 17, zone: 28 }, // Indonesia（約2.8万局）
+    { prefixes: ['F'],                                      weight: 14, zone: 14 }, // France（約1.9万局）
+    { prefixes: ['UR','UT','UX','UY'],                      weight: 13, zone: 16 }, // Ukraine（約1.7万局）
+    { prefixes: ['LU','LW'],                                weight: 13, zone: 13 }, // Argentina（約1.7万局）
+    { prefixes: ['SP','SQ','SN'],                           weight: 13, zone: 15 }, // Poland（約1.6万局）
+    { prefixes: ['VK'],                                     weight: 12, zoneByDigit: {'0':30,'1':30,'2':30,'3':30,'4':30,'5':30,'6':29,'7':30,'8':29,'9':30} }, // Australia（約1.5万局）
+    { prefixes: ['PA','PE','PD'],                           weight: 12, zone: 14 }, // Netherlands（約1.5万局）
 ];
 const WORLDWIDE_JAPAN_WEIGHT = 114; // Japan（約129.6万局、同資料で世界第1位。日本も忘れず混ぜる）
+const WORLDWIDE_JAPAN_ZONE = 25; // 日本のCQゾーン
+// generateWorldwideCallsign()で選ばれた局の実際のCQゾーンを、直後のgenerateWorldwideRST()呼び出しまで
+// 保持する変数(コールサインとRSTのCQゾーンが矛盾しないようにするため。コールサイン→RSTの順で必ず
+// 交互に出題される既存のnextWord()/nextTxWord()の挙動を前提にしている)。
+let _pendingWorldwideZone = null;
 function generateWorldwideCallsign() {
     const rAZ = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
     const r09 = () => Math.floor(Math.random() * 10).toString();
     const poolTotal = WORLDWIDE_PREFIX_POOL.reduce((s, e) => s + e.weight, 0);
     let r = Math.random() * (poolTotal + WORLDWIDE_JAPAN_WEIGHT);
-    if (r < WORLDWIDE_JAPAN_WEIGHT) return generateJapanCallsign();
+    if (r < WORLDWIDE_JAPAN_WEIGHT) {
+        _pendingWorldwideZone = WORLDWIDE_JAPAN_ZONE;
+        return generateJapanCallsign();
+    }
     r -= WORLDWIDE_JAPAN_WEIGHT;
     let entry = WORLDWIDE_PREFIX_POOL[WORLDWIDE_PREFIX_POOL.length - 1];
     for (const e of WORLDWIDE_PREFIX_POOL) {
@@ -262,22 +279,26 @@ function generateWorldwideCallsign() {
     const suffixLen = (Math.random() < 0.6) ? 3 : 2;
     let suffix = '';
     for (let i = 0; i < suffixLen; i++) suffix += rAZ();
-    const call = pfx + r09() + suffix;
+    const digit = r09();
+    _pendingWorldwideZone = entry.zoneByDigit ? entry.zoneByDigit[digit] : entry.zone;
+    const call = pfx + digit + suffix;
     if (Math.random() < 0.3) return call + '/' + r09();
     return call;
 }
-// CQ World-Wide DX Contestの交換ナンバー形式(RST+CQゾーン、CQゾーンは1〜40)。
+// CQ World-Wide DX Contestの交換ナンバー形式(RST+CQゾーン)。CQゾーンは直前のコールサインの
+// 国・地域と矛盾しないよう_pendingWorldwideZoneの値を使う(念のためnullの場合のみランダムに1〜40へ)。
 // 日本語版の「電力区分(H/M/L/P)」のような追加サフィックスは付けない。
 function generateWorldwideRST() {
-    const zone = String(1 + Math.floor(Math.random() * 40)).padStart(2, '0');
+    const zoneNum = (_pendingWorldwideZone != null) ? _pendingWorldwideZone : (1 + Math.floor(Math.random() * 40));
+    const zone = String(zoneNum).padStart(2, '0');
     return '599' + zone;
 }
 
 function generateCallsign() {
-    return ((LANG === 'en') || worldwideMode) ? generateWorldwideCallsign() : generateJapanCallsign();
+    return (wordCategory === 'CONTEST_DX') ? generateWorldwideCallsign() : generateJapanCallsign();
 }
 function generateRST() {
-    return ((LANG === 'en') || worldwideMode) ? generateWorldwideRST() : generateJapanRST();
+    return (wordCategory === 'CONTEST_DX') ? generateWorldwideRST() : generateJapanRST();
 }
 
 // 初心者モード・制限時間・雑音レベルのチェックボックス/プルダウン状態をURLのクエリ文字列に反映する。
@@ -314,11 +335,9 @@ function updateRxUrlState() {
     const beginnerCheck = document.getElementById('beginner-mode-check');
     const timeSelect = document.getElementById('time-select');
     const noiseSelect = document.getElementById('noise-select');
-    const worldwideCheck = document.getElementById('worldwide-mode-check');
     params.set('beginner', (beginnerCheck && beginnerCheck.checked) ? '1' : '0');
     if (timeSelect) params.set('time', timeSelect.value);
     if (noiseSelect) params.set('noise', noiseSelect.value);
-    if (worldwideCheck) params.set('worldwide', worldwideCheck.checked ? '1' : '0');
     params.set('wordcat', wordCategory);
     params.set('oneshot', oneshotMode ? '1' : '0');
     history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
@@ -333,14 +352,17 @@ function updateRxUrlState() {
 // 'RX'のまま(過去データとの継続性を保つ)、単語モードは別バケットに分離する。
 function getScoreModeKey() {
     if (wordCategory === 'VOCABULARY') return 'RX_GENERAL';
+    if (wordCategory === 'CONTEST_DX') return 'RX_DX';
     return gameMode;
 }
 // 単語種別タブのクリック処理。
 function selectWordCategory(cat) {
     wordCategory = cat;
     const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcDxBtn       = document.getElementById('wc-dx');
     const wcGeneralBtn  = document.getElementById('wc-general');
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', cat === 'CONTEST');
+    if (wcDxBtn)        wcDxBtn.classList.toggle('active',       cat === 'CONTEST_DX');
     if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  cat === 'VOCABULARY');
     updateRxModeDesc();
     updateRxUrlState();
@@ -364,8 +386,6 @@ function unlockAndPrepare() {
     DOT_TIME = wpmToDotTime(wpmVal);
     document.getElementById('wpm-display').innerText = wpmVal;
     beginnerMode = document.getElementById('beginner-mode-check').checked;
-    const worldwideCheckEl = document.getElementById('worldwide-mode-check');
-    worldwideMode = worldwideCheckEl ? worldwideCheckEl.checked : false;
     if (beginnerMode) {
         beginnerDisplay.classList.remove('hidden');
     } else {
@@ -770,7 +790,7 @@ function playMorse(text) {
         // 非初心者モードでも、カットナンバー音を送出するのはRST先頭の「599」→「5NN」のみ
         // （コールサインカテゴリのみに適用。単語カテゴリには影響しない）。
         let playChar = char;
-        if (!beginnerMode && wordCategory === 'CONTEST' && !currentWordIsCallsign && idx < 3 && char === '9') {
+        if (!beginnerMode && (wordCategory === 'CONTEST' || wordCategory === 'CONTEST_DX') && !currentWordIsCallsign && idx < 3 && char === '9') {
             playChar = 'N';
         }
         const code = codeTable[playChar];
@@ -806,7 +826,7 @@ function submitRxInput() {
     void displayFrame.offsetWidth;
     // 599/5NNどちらでも正解にするのは非初心者モードのコールサインカテゴリのみ（常に5NN音のため）。
     // 初心者モードは常に599の音なので、5NNと入力されたら不正解とする。単語カテゴリには関係ない。
-    const inputMatches = (!beginnerMode && wordCategory === 'CONTEST')
+    const inputMatches = (!beginnerMode && (wordCategory === 'CONTEST' || wordCategory === 'CONTEST_DX'))
         ? (normalizeRstPrefix(finalInput) === normalizeRstPrefix(currentWord))
         : (finalInput === currentWord);
     if (inputMatches && currentWord !== '') {
@@ -914,13 +934,13 @@ document.addEventListener('keydown', (e) => {
                 return;
             }
         }
-        // ロビー画面: 単語種別タブの切り替え。C=コールサイン、V=単語
+        // ロビー画面: 単語種別タブの切り替え。J=コンテスト(国内)、W=コンテスト(海外)、V=単語
         // （ランキング画面の単語種別サブタブとも同じキー割り当てで揃えている）。
         if (!typing) {
             const catKey = e.key.toUpperCase();
-            if (catKey === 'C' || catKey === 'V') {
+            if (catKey === 'J' || catKey === 'W' || catKey === 'V') {
                 e.preventDefault();
-                selectWordCategory({ C: 'CONTEST', V: 'VOCABULARY' }[catKey]);
+                selectWordCategory({ J: 'CONTEST', W: 'CONTEST_DX', V: 'VOCABULARY' }[catKey]);
                 return;
             }
         }
@@ -1338,9 +1358,6 @@ async function setNickname() {
     } catch (e) {}
     const beginnerCheck = document.getElementById('beginner-mode-check');
     if (beginnerCheck && params.get('beginner') === '1') beginnerCheck.checked = true;
-    // 「世界基準のコールサイン」トグルの復元(日本語版のみ存在。英語版は常に世界基準のため無関係)。
-    const worldwideCheck = document.getElementById('worldwide-mode-check');
-    if (worldwideCheck && params.get('worldwide') === '1') worldwideCheck.checked = true;
     const timeSelect = document.getElementById('time-select');
     const timeParam = params.get('time');
     // 制限時間タブの復元: URLに明示指定があればそれを優先し、無ければリロード・戻るでの
@@ -1367,14 +1384,17 @@ async function setNickname() {
     // 単語種別タブの復元: URLに明示指定があればそれを優先し、無ければリロード・戻るでの
     // 再訪問時に限りlocalStorageの前回値を復元する(新規リンクからのアクセスはデフォルトのまま)。
     const wordcatParam = params.get('wordcat');
-    if (['CONTEST', 'VOCABULARY'].includes(wordcatParam)) {
+    const VALID_WORDCATS = ['CONTEST', 'CONTEST_DX', 'VOCABULARY'];
+    if (VALID_WORDCATS.includes(wordcatParam)) {
         wordCategory = wordcatParam;
-    } else if (returningVisit && ['CONTEST', 'VOCABULARY'].includes(savedWordCat)) {
+    } else if (returningVisit && VALID_WORDCATS.includes(savedWordCat)) {
         wordCategory = savedWordCat;
     }
     const wcCallsignBtn = document.getElementById('wc-callsign');
+    const wcDxBtn       = document.getElementById('wc-dx');
     const wcGeneralBtn  = document.getElementById('wc-general');
     if (wcCallsignBtn) wcCallsignBtn.classList.toggle('active', wordCategory === 'CONTEST');
+    if (wcDxBtn)        wcDxBtn.classList.toggle('active',       wordCategory === 'CONTEST_DX');
     if (wcGeneralBtn)  wcGeneralBtn.classList.toggle('active',  wordCategory === 'VOCABULARY');
     syncTimeTabs();
     // #lang-switch-btn はこのスクリプトタグより後（HTML末尾付近）に書かれているため、
