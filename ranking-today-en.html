@@ -627,12 +627,10 @@ function updateUrlState() {
 
 function switchMode(mode) {
     currentMode = mode;
-    currentWordCat = 'CONTEST'; // モード切替時は単語種別をコールサインにリセット
+    // モード(受信/送信)切替時に単語種別タブをリセットしない(その行だけを変更し、
+    // 他の行のタブ状態は維持する)。
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
-    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
-    document.getElementById('wc-dx').classList.toggle('active', currentWordCat === 'CONTEST_DX');
-    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, currentWordCat);
 }

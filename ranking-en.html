@@ -598,15 +598,13 @@ function updateUrlState() {
 function switchMode(mode) {
     currentMode = mode;
     currentPage = 1;
-    currentWordCat = 'CONTEST'; // Reset word category to Callsign whenever the mode is switched
+    // Do not reset the word-category tab when switching Receive/Transmit mode
+    // (changing one row's tab should not affect the other rows' tab state).
     highlightSearchToken++; // manually switching tabs cancels any background search
     const statusEl = document.getElementById('hl-search-status');
     if (statusEl) statusEl.style.display = 'none';
     document.getElementById('tab-rx').classList.toggle('active', mode === 'RX');
     document.getElementById('tab-tx').classList.toggle('active', mode === 'TX');
-    document.getElementById('wc-callsign').classList.toggle('active', currentWordCat === 'CONTEST');
-    document.getElementById('wc-dx').classList.toggle('active', currentWordCat === 'CONTEST_DX');
-    document.getElementById('wc-general').classList.toggle('active', currentWordCat === 'VOCABULARY');
     updateUrlState();
     loadRanking(currentMode, currentMinutes, 1, currentWordCat);
 }
