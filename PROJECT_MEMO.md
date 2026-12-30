@@ -2590,4 +2590,95 @@ Playwrightでデスクトップ幅(1280×900)・スマホ幅(390×844)それぞ�
 確認した。`getBoundingClientRect()`による実測でも、修正後は`#mode-description`の開始Y座標が
 `#audio-check-item`の終了Y座標より確実に下にあることを確認済み。
 
-_最終更新: 2026-12-27（81章: 受信モードロビー画面の説明文と音声チェックトグルの重なりを修正）_
+## 82. 受信モードの「一発勝負」に、無回答タイムアウトによるミス判定を追加（2026-12-30）
+
+### 経緯
+
+当初、ユーザーから「受信モードの『一発勝負』意味わかんないから消しておいて」と、受信モード
+限定で一発勝負機能そのものを削除する依頼があった。削除方法の調査（`rx.js`内の
+`oneshotMode`関連9箇所、`rx.html`/`rx-en.html`のトグルUI、`how-to-use.html`/
+`how-to-use-en.html`の該当記述の洗い出し）を終え、削除パッチの作成に取り掛かろうとした
+タイミングで、ユーザーから「やっぱ一発勝負消さないで」と方針転換の指示があった。
+
+改めて提示された仕様は、削除ではなく一発勝負の判定条件の拡張だった:
+
+- 既存どおり、間違った内容でEnterキーを押した時点で即ゲーム終了（変更なし）。
+- **追加**: 1回目の送出（コールサインまたは単語の読み上げ）が終わってから、同じ問題が
+  2回目に送出され始める直前までに正解の入力が完了していなければ、それもミス判定として
+  即ゲーム終了にする。
+
+つまり「一回で聞き取れなかったら即終了」というルールを、明示的な誤答提出だけでなく
+「聞き取れないまま次の送出が始まろうとする」タイムアウトのケースにも拡張する依頼である。
+
+### 実装（`rx.js`）
+
+受信モードの音声は`nextWord()`→`playMorseLoop()`の仕組みで、1つの問題に対して
+`setTimeout`により同じ内容が繰り返し送出され続ける（通常モードでは「間違えても同じ問題が
+続く」という挙動の実体）。これまでは一発勝負の判定が`submitRxInput()`内の不正解分岐
+（Enterキー提出時）にしか存在せず、プレイヤーが何も提出せず黙っていれば一発勝負モードでも
+ゲームが終了せず送出がループし続けてしまっていた。
+
+`playMorseLoop()`に`isRepeat`引数を追加し、2回目以降の呼び出し（＝同じ問題の再送出）で
+あることを明示できるようにした。
+
+```js
+function nextWord() {
+    // ...（出題内容の決定処理は変更なし）
+    playMorseLoop(false); // 1回目の送出
+}
+
+function playMorseLoop(isRepeat) {
+    if (!isPlaying || isWaitingNext) return;
+    // 一発勝負モード: 1回目の送出中に正解できず、2回目の送出が始まろうとした時点でミス判定（即終了）
+    if (isRepeat && oneshotMode) {
+        isWaitingNext = true;
+        document.getElementById('status-msg').innerText = '✗ MISS';
+        killCurrentAudio();
+        setTimeout(() => endGame(), 350);
+        return;
+    }
+    const duration = playMorse(currentWord);
+    audioLoopId = setTimeout(() => playMorseLoop(true), duration * 1000 + 1000); // 2回目以降はisRepeat=true
+}
+```
+
+`isWaitingNext`による先頭ガードは既存のまま活かしているため、正解提出済み（`killCurrentAudio()`
+＋`isWaitingNext = true`）であれば、たとえ古い`setTimeout`が後から発火しても何も起きない
+（再送出もミス判定もされない）。これにより「正解を間に合わせて提出した場合は何も起きず、
+次の問題に自然に進む」という既存の正解フローと衝突しない。
+
+既存のEnterキー誤答即終了のコメントも、新ロジックと区別しやすいよう
+「不正解のままEnterを押した時点で即ゲーム終了」に明確化した。
+
+### how-to-use.html / how-to-use-en.html
+
+一発勝負の説明文を、追加したタイムアウト判定も含む内容に更新した。
+
+- JA: 「『⚡ 一発勝負（ミスで即終了）』をONにすると、不正解のままEnterを押した時点はもちろん、
+  1回目の送出中に正解を入力できないまま2回目の送出が始まろうとした瞬間にもミス判定となり、
+  その場でゲーム終了になる、手加減なしのルールになります（OFFなら従来通り、間違えても
+  何度でも再挑戦できます）。」
+- EN: 'Turning on "⚡ One Shot (end instantly on a mistake)" ends the game on the spot the
+  moment you press Enter on a wrong answer — and also if you have not entered the correct
+  answer before the item plays a second time. No second chances.'
+
+送信モード（`tx.js`/`tx.html`/`tx-en.html`）側の一発勝負は、受信モードとは完全に独立した
+別実装であり、今回の変更対象外（既存のまま、Enterではなく打鍵ミスで即終了する従来仕様を維持）。
+
+### 検証
+
+ローカルHTTPサーバー＋Playwrightで`rx.html`を直接検証した。
+
+- 一発勝負ON・無操作のまま約6秒待機 → 2回目の送出タイミングで自動的に
+  `isPlaying: false` / `status-msg: '✗ MISS'`に遷移することを確認（新規追加の挙動）。
+- 一発勝負OFF・同条件 → 6秒待っても`isPlaying: true`のまま（`受信中...`表示）で、
+  従来通り送出がループし続けることを確認（非対象ケースに影響なし）。
+- 一発勝負ON・1回目の送出中に正解を入力してEnter → `score`加算、`✓ COPY OK`表示、
+  その後`nextWord()`で次の問題に正常に移行し、ゲームが継続することを確認
+  （正解フローとの衝突なし）。
+- 一発勝負ON・明確に誤った内容でEnter提出 → 従来通り即座に`isPlaying: false` /
+  `✗ MISS`になることを確認（既存仕様のリグレッションなし）。
+
+`node --check rx.js`でも構文エラーがないことを確認済み。
+
+_最終更新: 2026-12-30（82章: 受信モードの「一発勝負」に、無回答タイムアウトによるミス判定を追加）_

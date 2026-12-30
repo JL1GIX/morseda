@@ -769,13 +769,21 @@ function nextWord() {
         currentWord = currentWordIsCallsign ? generateCallsign() : generateRST();
         nextType = currentWordIsCallsign ? 'RST' : 'CALLSIGN';
     }
-    playMorseLoop();
+    playMorseLoop(false);
 }
 
-function playMorseLoop() {
+function playMorseLoop(isRepeat) {
     if (!isPlaying || isWaitingNext) return;
+    // 一発勝負モード: 1回目の送出中に正解できず、2回目の送出が始まろうとした時点でミス判定（即終了）
+    if (isRepeat && oneshotMode) {
+        isWaitingNext = true;
+        document.getElementById('status-msg').innerText = '✗ MISS';
+        killCurrentAudio();
+        setTimeout(() => endGame(), 350);
+        return;
+    }
     const duration = playMorse(currentWord);
-    audioLoopId = setTimeout(playMorseLoop, duration * 1000 + 1000);
+    audioLoopId = setTimeout(() => playMorseLoop(true), duration * 1000 + 1000);
 }
 
 function playMorse(text) {
@@ -847,7 +855,7 @@ function submitRxInput() {
         }, 500);
     } else {
         displayFrame.classList.add('flash-error');
-        // 一発勝負モード: ミス1回で即ゲーム終了（全カテゴリ共通）
+        // 一発勝負モード: 不正解のままEnterを押した時点で即ゲーム終了（全カテゴリ共通）
         if (oneshotMode) {
             isWaitingNext = true;
             document.getElementById('status-msg').innerText = '✗ MISS';
